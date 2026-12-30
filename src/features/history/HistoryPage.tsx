@@ -1,20 +1,43 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatDisplayDate } from '../../domain/dates'
+import { attendedDates } from '../../domain/attendance'
+import { formatDisplayDate, localDateString } from '../../domain/dates'
 import { useGym } from '../../shared/hooks/gymContext'
 import { formatWeight } from '../../shared/lib/format'
+import { AttendanceCalendar } from './AttendanceCalendar'
 
 export function HistoryPage() {
   const { exercises, sets } = useGym()
+  const today = localDateString()
+  const [selectedDate, setSelectedDate] = useState(today)
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+  const attended = useMemo(() => attendedDates(sets), [sets])
 
-  const dates = [...new Set(sets.map((set) => set.date))].sort((a, b) => b.localeCompare(a))
   const usedExercises = exercises
     .filter((exercise) => sets.some((set) => set.exerciseId === exercise.id))
     .sort((a, b) => a.name.localeCompare(b.name))
 
+  const daySets = sets
+    .filter((set) => set.date === selectedDate)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const grouped = new Map<string, typeof daySets>()
+  for (const set of daySets) {
+    const list = grouped.get(set.exerciseId) ?? []
+    list.push(set)
+    grouped.set(set.exerciseId, list)
+  }
+
   return (
     <div className="px-3 pt-4 pb-6">
       <h1 className="text-2xl font-semibold">History</h1>
+      <p className="mt-1 text-sm text-zinc-400">Attendance is marked on days with logged sets.</p>
+
+      <AttendanceCalendar
+        attended={attended}
+        today={today}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+      />
 
       {usedExercises.length > 0 ? (
         <section className="mt-4">
@@ -33,47 +56,29 @@ export function HistoryPage() {
         </section>
       ) : null}
 
-      {dates.length === 0 ? (
-        <p className="mt-6 rounded-3xl bg-zinc-900 px-4 py-6 text-zinc-400">
-          No workouts logged yet.
-        </p>
-      ) : (
-        <div className="mt-5 space-y-4">
-          {dates.map((date) => {
-            const daySets = sets
-              .filter((set) => set.date === date)
-              .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-            const grouped = new Map<string, typeof daySets>()
-            for (const set of daySets) {
-              const list = grouped.get(set.exerciseId) ?? []
-              list.push(set)
-              grouped.set(set.exerciseId, list)
-            }
-
-            return (
-              <section key={date} className="rounded-3xl bg-zinc-900 p-4">
-                <h2 className="font-medium">{formatDisplayDate(date)}</h2>
-                <div className="mt-3 space-y-3">
-                  {[...grouped.entries()].map(([exerciseId, exerciseSets]) => {
-                    const exercise = exerciseById.get(exerciseId)
-                    return (
-                      <Link key={exerciseId} to={`/history/${exerciseId}`} className="block">
-                        <p className="text-sm text-lime-300">{exercise?.name ?? 'Unknown exercise'}</p>
-                        <p className="text-sm text-zinc-300">
-                          {exerciseSets
-                            .sort((a, b) => a.setNumber - b.setNumber)
-                            .map((set) => `${set.reps}×${formatWeight(set.weightKg)}`)
-                            .join(' · ')}
-                        </p>
-                      </Link>
-                    )
-                  })}
-                </div>
-              </section>
-            )
-          })}
-        </div>
-      )}
+      <section className="mt-5 rounded-3xl bg-zinc-900 p-4">
+        <h2 className="font-medium">{formatDisplayDate(selectedDate)}</h2>
+        {daySets.length === 0 ? (
+          <p className="mt-3 text-sm text-zinc-400">No workout logged this day.</p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {[...grouped.entries()].map(([exerciseId, exerciseSets]) => {
+              const exercise = exerciseById.get(exerciseId)
+              return (
+                <Link key={exerciseId} to={`/history/${exerciseId}`} className="block">
+                  <p className="text-sm text-lime-300">{exercise?.name ?? 'Unknown exercise'}</p>
+                  <p className="text-sm text-zinc-300">
+                    {exerciseSets
+                      .sort((a, b) => a.setNumber - b.setNumber)
+                      .map((set) => `${set.reps}×${formatWeight(set.weightKg)}`)
+                      .join(' · ')}
+                  </p>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </section>
     </div>
   )
 }
