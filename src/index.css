@@ -23,6 +23,34 @@ body {
     sans-serif;
 }
 
+.app-shell {
+  min-height: 100dvh;
+  height: 100dvh;
+}
+
+/*
+  iOS Home Screen apps can launch with a short viewport when using
+  viewport-fit=cover. 100dvh stays short until a scroll or rotate;
+  100vh is the full screen height at first paint.
+*/
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root,
+  .app-shell {
+    min-height: 100vh;
+    height: 100vh;
+  }
+}
+
+html.ios-standalone,
+html.ios-standalone body,
+html.ios-standalone #root,
+html.ios-standalone .app-shell {
+  min-height: 100vh;
+  height: 100vh;
+}
+
 input,
 select,
 textarea {

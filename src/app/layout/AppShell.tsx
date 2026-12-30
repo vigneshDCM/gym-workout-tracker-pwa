@@ -10,7 +10,7 @@ export function AppShell() {
   const message = saveError ?? loadError?.message ?? null
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-zinc-950 pt-[env(safe-area-inset-top)]">
+    <div className="app-shell mx-auto flex max-w-lg flex-col bg-zinc-950 pt-[env(safe-area-inset-top)]">
       <UpdateBanner />
       <InstallHint />
       {message ? (
