@@ -18,7 +18,7 @@ export function AppShell() {
           {message}
         </Banner>
       ) : null}
-      <main className="flex-1 overflow-y-auto pb-20">
+      <main className="tab-bar-clearance flex-1 overflow-y-auto">
         <Outlet />
       </main>
       <BottomTabBar />

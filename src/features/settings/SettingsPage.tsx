@@ -90,7 +90,7 @@ export function SettingsPage() {
 
       <section className="mt-4 rounded-3xl bg-zinc-900 p-4">
         <h2 className="font-medium">Import CSV</h2>
-        <label className="mt-3 flex h-12 cursor-pointer items-center justify-center rounded-2xl bg-zinc-800 font-medium">
+        <label className="pressable mt-3 flex h-12 cursor-pointer items-center justify-center rounded-2xl bg-zinc-800 font-medium">
           Choose CSV file
           <input
             type="file"

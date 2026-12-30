@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
+import { BackButton } from '../../shared/components/BackButton'
 import { muscleGroupLabel } from '../../shared/lib/format'
 
 export function ExercisePickerPage() {
@@ -31,9 +32,7 @@ export function ExercisePickerPage() {
   return (
     <div className="px-3 pt-4 pb-6">
       <div className="flex items-center gap-2">
-        <Link to="/" className="min-h-11 min-w-11 content-center text-lime-300">
-          Back
-        </Link>
+        <BackButton to="/" />
         <h1 className="text-2xl font-semibold">Add exercise</h1>
       </div>
 

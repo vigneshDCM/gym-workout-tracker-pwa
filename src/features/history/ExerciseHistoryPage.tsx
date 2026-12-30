@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { formatDisplayDate } from '../../domain/dates'
 import { useGym } from '../../shared/hooks/gymContext'
+import { BackButton } from '../../shared/components/BackButton'
 import { formatWeight } from '../../shared/lib/format'
 
 export function ExerciseHistoryPage() {
@@ -15,10 +16,10 @@ export function ExerciseHistoryPage() {
 
   return (
     <div className="px-3 pt-4 pb-6">
-      <Link to="/history" className="inline-flex min-h-11 items-center text-lime-300">
-        Back
-      </Link>
-      <h1 className="text-2xl font-semibold">{exercise?.name ?? 'Exercise'}</h1>
+      <div className="flex items-center gap-2">
+        <BackButton to="/history" />
+        <h1 className="text-2xl font-semibold">{exercise?.name ?? 'Exercise'}</h1>
+      </div>
       <Link
         to={`/log/${exerciseId}`}
         className="mt-4 flex h-12 items-center justify-center rounded-2xl bg-lime-400 font-semibold text-zinc-950"

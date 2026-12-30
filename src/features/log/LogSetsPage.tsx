@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { bestSetAtWeight, bestSetForExercise, isNewBestAtWeight } from '../../domain/bestReps'
 import { formatDisplayDate, localDateString } from '../../domain/dates'
 import {
@@ -11,6 +11,7 @@ import {
 import type { WorkoutSet } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
 import { clampReps, clampWeight, formatWeight, formatWeightInput } from '../../shared/lib/format'
+import { BackButton } from '../../shared/components/BackButton'
 import { SetStepper } from './SetStepper'
 
 interface DraftSet {
@@ -63,9 +64,9 @@ export function LogSetsPage() {
     return (
       <div className="p-4">
         <p>Exercise not found.</p>
-        <Link to="/" className="mt-4 inline-flex min-h-11 items-center text-lime-300">
-          Back to today
-        </Link>
+        <div className="mt-4">
+          <BackButton to="/" />
+        </div>
       </div>
     )
   }
@@ -158,15 +159,9 @@ export function LogSetsPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col pb-28">
+    <div className="flex min-h-full flex-col pb-8">
       <header className="flex items-center gap-2 px-3 pt-3">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="min-h-11 min-w-11 rounded-xl text-lime-300"
-        >
-          Back
-        </button>
+        <BackButton onClick={() => navigate(-1)} />
         <div className="min-w-0">
           <h1 className="truncate text-xl font-semibold">{exercise.name}</h1>
           <p className="text-sm capitalize text-zinc-400">{exercise.muscleGroup}</p>
@@ -301,7 +296,7 @@ export function LogSetsPage() {
       </section>
 
       {undoSet ? (
-        <div className="fixed inset-x-3 bottom-24 z-20 flex items-center justify-between rounded-2xl bg-zinc-800 px-4 py-3 shadow-lg">
+        <div className="fixed inset-x-3 bottom-[calc(var(--tab-bar-clearance)-4px)] z-30 mx-auto flex max-w-lg items-center justify-between rounded-2xl bg-zinc-800 px-4 py-3 shadow-lg">
           <p>Set deleted</p>
           <button
             type="button"
