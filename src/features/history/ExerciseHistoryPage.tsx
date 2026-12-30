@@ -1,0 +1,51 @@
+import { Link, useParams } from 'react-router-dom'
+import { formatDisplayDate } from '../../domain/dates'
+import { useGym } from '../../shared/hooks/gymContext'
+import { formatWeight } from '../../shared/lib/format'
+
+export function ExerciseHistoryPage() {
+  const { exerciseId = '' } = useParams()
+  const { exercises, sets } = useGym()
+  const exercise = exercises.find((item) => item.id === exerciseId)
+  const exerciseSets = sets
+    .filter((set) => set.exerciseId === exerciseId)
+    .sort((a, b) => b.date.localeCompare(a.date) || a.setNumber - b.setNumber)
+
+  const dates = [...new Set(exerciseSets.map((set) => set.date))]
+
+  return (
+    <div className="px-3 pt-4 pb-6">
+      <Link to="/history" className="inline-flex min-h-11 items-center text-lime-300">
+        Back
+      </Link>
+      <h1 className="text-2xl font-semibold">{exercise?.name ?? 'Exercise'}</h1>
+      <Link
+        to={`/log/${exerciseId}`}
+        className="mt-4 flex h-12 items-center justify-center rounded-2xl bg-lime-400 font-semibold text-zinc-950"
+      >
+        Log set
+      </Link>
+
+      {dates.length === 0 ? (
+        <p className="mt-6 rounded-3xl bg-zinc-900 px-4 py-6 text-zinc-400">No sets yet.</p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {dates.map((date) => (
+            <section key={date} className="rounded-3xl bg-zinc-900 p-4">
+              <h2 className="font-medium">{formatDisplayDate(date)}</h2>
+              <ul className="mt-2 space-y-1 text-sm text-zinc-300">
+                {exerciseSets
+                  .filter((set) => set.date === date)
+                  .map((set) => (
+                    <li key={set.id}>
+                      Set {set.setNumber}: {set.reps} × {formatWeight(set.weightKg)}
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

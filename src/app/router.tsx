@@ -1,0 +1,28 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { ExercisePickerPage } from '../features/exercises/ExercisePickerPage'
+import { ExerciseHistoryPage } from '../features/history/ExerciseHistoryPage'
+import { HistoryPage } from '../features/history/HistoryPage'
+import { LogSetsPage } from '../features/log/LogSetsPage'
+import { SettingsPage } from '../features/settings/SettingsPage'
+import { TodayPage } from '../features/today/TodayPage'
+import { GymProvider } from '../shared/hooks/GymProvider'
+import { AppShell } from './layout/AppShell'
+
+export function AppRouter() {
+  return (
+    <GymProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/" element={<TodayPage />} />
+            <Route path="/exercises" element={<ExercisePickerPage />} />
+            <Route path="/log/:exerciseId" element={<LogSetsPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/history/:exerciseId" element={<ExerciseHistoryPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </GymProvider>
+  )
+}

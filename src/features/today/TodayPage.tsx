@@ -1,0 +1,55 @@
+import { Link } from 'react-router-dom'
+import { formatDisplayDate, localDateString } from '../../domain/dates'
+import { todaySetsForExercise } from '../../domain/lastSession'
+import { useGym } from '../../shared/hooks/gymContext'
+import { formatWeight } from '../../shared/lib/format'
+
+export function TodayPage() {
+  const { exercises, sets } = useGym()
+  const today = localDateString()
+  const logged = exercises
+    .map((exercise) => ({
+      exercise,
+      sets: todaySetsForExercise(sets, exercise.id, today),
+    }))
+    .filter((item) => item.sets.length > 0)
+
+  return (
+    <div className="px-3 pt-4">
+      <h1 className="text-2xl font-semibold">Today</h1>
+      <p className="mt-1 text-sm text-zinc-400">{formatDisplayDate(today)}</p>
+      <Link
+        to="/exercises"
+        className="mt-4 flex h-14 items-center justify-center rounded-2xl bg-lime-400 text-lg font-semibold text-zinc-950"
+      >
+        Add exercise
+      </Link>
+
+      {logged.length === 0 ? (
+        <p className="mt-6 rounded-3xl bg-zinc-900 px-4 py-6 text-zinc-400">
+          No exercises logged yet. Add one to start.
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {logged.map(({ exercise, sets: exerciseSets }) => (
+            <li key={exercise.id}>
+              <Link to={`/log/${exercise.id}`} className="block rounded-3xl bg-zinc-900 p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-medium">{exercise.name}</p>
+                  <p className="text-sm capitalize text-zinc-400">{exercise.muscleGroup}</p>
+                </div>
+                <ul className="mt-2 space-y-1 text-sm text-zinc-300">
+                  {exerciseSets.map((set) => (
+                    <li key={set.id}>
+                      Set {set.setNumber}: {set.reps} × {formatWeight(set.weightKg)}
+                    </li>
+                  ))}
+                </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
