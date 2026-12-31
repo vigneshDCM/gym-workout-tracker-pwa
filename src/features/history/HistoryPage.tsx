@@ -5,6 +5,7 @@ import { formatDisplayDate, localDateString } from '../../domain/dates'
 import { useGym } from '../../shared/hooks/gymContext'
 import { formatWeight } from '../../shared/lib/format'
 import { AttendanceCalendar } from './AttendanceCalendar'
+import { WeeklyMuscles } from './WeeklyMuscles'
 
 export function HistoryPage() {
   const { exercises, sets } = useGym()
@@ -37,6 +38,13 @@ export function HistoryPage() {
         today={today}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
+      />
+
+      <WeeklyMuscles
+        exercises={exercises}
+        sets={sets}
+        today={today}
+        selectedDate={selectedDate}
       />
 
       {usedExercises.length > 0 ? (

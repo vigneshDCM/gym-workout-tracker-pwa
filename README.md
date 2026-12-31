@@ -31,7 +31,7 @@ iPhone PWAs need HTTPS (localhost is fine for development). Two free options:
 
 1. Push this repo to GitHub.
 2. In Cloudflare Dashboard, go to **Workers & Pages** → **Create** → **Pages** → connect the repo.
-3. Build command: `npm test && npm run build` (set in `netlify.toml`)
+3. Build command: `npm run build`
 4. Output directory: `dist`
 5. Deploy. Cloudflare serves HTTPS automatically.
 
