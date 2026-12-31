@@ -1,0 +1,4 @@
+[build]
+  # Tests run first, so a failing test stops the deploy.
+  command = "npm test && npm run build"
+  publish = "dist"

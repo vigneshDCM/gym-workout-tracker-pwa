@@ -31,7 +31,7 @@ iPhone PWAs need HTTPS (localhost is fine for development). Two free options:
 
 1. Push this repo to GitHub.
 2. In Cloudflare Dashboard, go to **Workers & Pages** → **Create** → **Pages** → connect the repo.
-3. Build command: `npm run build`
+3. Build command: `npm test && npm run build` (set in `netlify.toml`)
 4. Output directory: `dist`
 5. Deploy. Cloudflare serves HTTPS automatically.
 
@@ -41,7 +41,7 @@ iPhone PWAs need HTTPS (localhost is fine for development). Two free options:
 
 1. Push this repo to GitHub.
 2. In Netlify, **Add new site** → import the repo.
-3. Build command: `npm run build`
+3. Build command: `npm test && npm run build` (set in `netlify.toml`)
 4. Publish directory: `dist`
 5. Deploy.
 
@@ -64,7 +64,7 @@ If you are not already in standalone mode, the app shows a dismissible hint: Sha
 - **Today**: exercises logged today. **Add exercise** opens the picker.
 - **Custom exercises**: after adding one, tap **Edit** on the picker, log, or history screen to change its name or muscle group.
 - **Log sets**: previous bests, last session, large +/− controls, save, edit, delete with undo.
-- **History**: workouts by date, plus a per-exercise view.
+- **History**: workouts by date, plus a per-exercise view. A front and back body diagram fills the muscle groups trained in the week (Monday to Sunday) of the selected day.
 - **Settings**: export/import CSV. Export uses the iOS share sheet when the browser supports sharing files, so you can save to Files.
 
 Backup file name: `gym-backup-YYYY-MM-DD.csv`.
