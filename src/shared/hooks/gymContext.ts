@@ -16,6 +16,7 @@ export interface GymContextValue {
   saveError: string | null
   clearSaveError: () => void
   addExercise: (name: string, muscleGroup: MuscleGroup) => Result<Exercise>
+  updateExercise: (id: string, name: string, muscleGroup: MuscleGroup) => Result<Exercise>
   addSet: (input: {
     exerciseId: string
     date: string

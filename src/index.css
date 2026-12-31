@@ -5,8 +5,10 @@
   --tab-bar-height: 64px;
   --tab-bar-inset: 16px;
   --tab-bar-lift: 8px;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --tab-bar-clearance: calc(
-    var(--tab-bar-height) + max(var(--tab-bar-lift), env(safe-area-inset-bottom, 0px)) + 16px
+    var(--tab-bar-height) + max(var(--tab-bar-lift), var(--safe-area-bottom)) + 16px
   );
 }
 
@@ -113,4 +115,51 @@ label.pressable:active {
     rgb(9 9 11 / 0.55) 42%,
     rgb(9 9 11 / 0) 100%
   );
+}
+
+/*
+  iPhone Safari cannot freeze device rotation. Keep the UI in a portrait
+  box and rotate that box so the app stays usable while the phone is sideways.
+*/
+html.portrait-forced,
+html.portrait-forced body {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+html.portrait-forced #root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vh;
+  height: 100vw;
+  min-height: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+html.portrait-forced .app-shell {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  height: 100%;
+}
+
+html.portrait-forced[data-orientation-angle='90'] {
+  --safe-area-top: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-left, 0px);
+}
+
+html.portrait-forced[data-orientation-angle='90'] #root {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+html.portrait-forced[data-orientation-angle='270'] {
+  --safe-area-top: env(safe-area-inset-left, 0px);
+  --safe-area-bottom: env(safe-area-inset-right, 0px);
+}
+
+html.portrait-forced[data-orientation-angle='270'] #root {
+  transform: rotate(-90deg) translateX(-100%);
 }

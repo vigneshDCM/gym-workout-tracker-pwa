@@ -1,6 +1,6 @@
 import { createId } from '../shared/lib/ids'
 import { STORAGE_KEYS } from './keys'
-import { seedExercises } from './seed'
+import { isCustomExercise, seedExercises } from './seed'
 import {
   getLocalStorage,
   parseJson,
@@ -184,6 +184,41 @@ export class GymRepository {
     if (!write.ok) return write
     this.snapshot = { ...this.snapshot, exercises: next, loadError: null }
     return { ok: true, value: exercise }
+  }
+
+  updateExercise(id: string, input: NewExerciseInput): Result<Exercise> {
+    const blocked = this.ensureWritable()
+    if (blocked) return blocked
+
+    const current = this.snapshot.exercises.find((exercise) => exercise.id === id)
+    if (!current) return { ok: false, error: validation('Exercise not found.') }
+    if (!isCustomExercise(current)) {
+      return { ok: false, error: validation('Built-in exercises cannot be edited.') }
+    }
+
+    const name = input.name.trim()
+    if (!name) return { ok: false, error: validation('Exercise name is required.') }
+
+    const duplicate = this.snapshot.exercises.find(
+      (exercise) =>
+        exercise.id !== id && exercise.name.toLowerCase() === name.toLowerCase(),
+    )
+    if (duplicate) {
+      return { ok: false, error: validation('An exercise with this name already exists.') }
+    }
+
+    const nextExercise: Exercise = {
+      ...current,
+      name,
+      muscleGroup: input.muscleGroup,
+    }
+    const next = this.snapshot.exercises.map((exercise) =>
+      exercise.id === id ? nextExercise : exercise,
+    )
+    const write = this.persistExercises(next)
+    if (!write.ok) return write
+    this.snapshot = { ...this.snapshot, exercises: next, loadError: null }
+    return { ok: true, value: nextExercise }
   }
 
   addSet(input: NewSetInput): Result<WorkoutSet> {

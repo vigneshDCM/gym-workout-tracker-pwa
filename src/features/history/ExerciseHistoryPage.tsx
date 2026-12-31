@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { isCustomExercise } from '../../data/seed'
 import { formatDisplayDate } from '../../domain/dates'
 import { useGym } from '../../shared/hooks/gymContext'
 import { BackButton } from '../../shared/components/BackButton'
@@ -18,7 +19,17 @@ export function ExerciseHistoryPage() {
     <div className="px-3 pt-4 pb-6">
       <div className="flex items-center gap-2">
         <BackButton to="/history" />
-        <h1 className="text-2xl font-semibold">{exercise?.name ?? 'Exercise'}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-2xl font-semibold">
+          {exercise?.name ?? 'Exercise'}
+        </h1>
+        {exercise && isCustomExercise(exercise) ? (
+          <Link
+            to={`/exercises/${exercise.id}/edit`}
+            className="flex min-h-11 shrink-0 items-center rounded-xl px-2 text-sm text-lime-300"
+          >
+            Edit
+          </Link>
+        ) : null}
       </div>
       <Link
         to={`/log/${exerciseId}`}

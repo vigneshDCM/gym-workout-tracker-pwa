@@ -45,3 +45,14 @@ export async function persistStorage(): Promise<void> {
     // Persistence is best-effort.
   }
 }
+
+export async function lockPortraitOrientation(): Promise<void> {
+  const orientation = screen.orientation
+  if (!orientation || typeof orientation.lock !== 'function') return
+
+  try {
+    await orientation.lock('portrait')
+  } catch {
+    // Safari and desktop browsers reject orientation lock.
+  }
+}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { isCustomExercise } from '../../data/seed'
 import { bestSetAtWeight, bestSetForExercise, isNewBestAtWeight } from '../../domain/bestReps'
 import { formatDisplayDate, localDateString } from '../../domain/dates'
 import {
@@ -162,10 +163,18 @@ export function LogSetsPage() {
     <div className="flex min-h-full flex-col pb-8">
       <header className="flex items-center gap-2 px-3 pt-3">
         <BackButton onClick={() => navigate(-1)} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold">{exercise.name}</h1>
           <p className="text-sm capitalize text-zinc-400">{exercise.muscleGroup}</p>
         </div>
+        {isCustomExercise(exercise) ? (
+          <Link
+            to={`/exercises/${exercise.id}/edit`}
+            className="flex min-h-11 shrink-0 items-center rounded-xl px-2 text-sm text-lime-300"
+          >
+            Edit
+          </Link>
+        ) : null}
       </header>
 
       <section className="mx-3 mt-4 space-y-2 rounded-3xl bg-zinc-900 p-4">

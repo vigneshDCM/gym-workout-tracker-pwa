@@ -15,7 +15,7 @@ export function BottomTabBar() {
       />
       <nav
         aria-label="Main"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-[var(--tab-bar-inset)] pb-[max(var(--tab-bar-lift),env(safe-area-inset-bottom))]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-[var(--tab-bar-inset)] pb-[max(var(--tab-bar-lift),var(--safe-area-bottom))]"
       >
         <ul className="tab-bar-glass pointer-events-auto flex h-[var(--tab-bar-height)] w-full max-w-lg items-stretch rounded-full p-1">
           {TABS.map((tab) => {

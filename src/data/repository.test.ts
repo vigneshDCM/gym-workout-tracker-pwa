@@ -69,4 +69,53 @@ describe('GymRepository', () => {
     if (!second.ok) expect(second.error.kind).toBe('quota')
     expect(inner.getItem(STORAGE_KEYS.sets)).toBe(before)
   })
+
+  it('updates a custom exercise name and muscle group', () => {
+    const repo = new GymRepository(createMemoryStore())
+    const added = repo.addExercise({ name: 'Cable Fly', muscleGroup: 'chest' })
+    expect(added.ok).toBe(true)
+    if (!added.ok) return
+
+    const updated = repo.updateExercise(added.value.id, {
+      name: 'Cable Crossover Fly',
+      muscleGroup: 'shoulders',
+    })
+    expect(updated.ok).toBe(true)
+    if (!updated.ok) return
+    expect(updated.value.name).toBe('Cable Crossover Fly')
+    expect(updated.value.muscleGroup).toBe('shoulders')
+    expect(updated.value.id).toBe(added.value.id)
+    expect(repo.getSnapshot().exercises.find((item) => item.id === added.value.id)?.name).toBe(
+      'Cable Crossover Fly',
+    )
+  })
+
+  it('rejects editing a built-in exercise', () => {
+    const repo = new GymRepository(createMemoryStore())
+    const result = repo.updateExercise('seed-bench-press', {
+      name: 'Flat Bench',
+      muscleGroup: 'chest',
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.error.message).toBe('Built-in exercises cannot be edited.')
+    expect(repo.getSnapshot().exercises.find((item) => item.id === 'seed-bench-press')?.name).toBe(
+      'Bench Press',
+    )
+  })
+
+  it('rejects a custom exercise rename that collides with another name', () => {
+    const repo = new GymRepository(createMemoryStore())
+    const added = repo.addExercise({ name: 'Cable Fly', muscleGroup: 'chest' })
+    expect(added.ok).toBe(true)
+    if (!added.ok) return
+
+    const result = repo.updateExercise(added.value.id, {
+      name: 'bench press',
+      muscleGroup: 'chest',
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.error.message).toBe('An exercise with this name already exists.')
+  })
 })

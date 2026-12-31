@@ -36,6 +36,8 @@ export function GymProvider({ children }: { children: ReactNode }) {
       saveError,
       clearSaveError: () => setSaveError(null),
       addExercise: (name, muscleGroup) => capture(repo.addExercise({ name, muscleGroup })),
+      updateExercise: (id, name, muscleGroup) =>
+        capture(repo.updateExercise(id, { name, muscleGroup })),
       addSet: (input) => capture(repo.addSet(input)),
       updateSet: (id, patch) => capture(repo.updateSet(id, patch)),
       deleteSet: (id) => capture(repo.deleteSet(id)),

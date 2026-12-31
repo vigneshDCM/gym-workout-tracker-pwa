@@ -55,11 +55,14 @@ You can also drag the `dist` folder onto [Netlify Drop](https://app.netlify.com/
 4. Confirm the name **Gym Tracker** and tap **Add**.
 5. Open the app from the Home Screen icon. It should run full-screen without Safari chrome.
 
+The app stays in portrait. If the phone is turned sideways, the layout remains portrait so you can keep logging.
+
 If you are not already in standalone mode, the app shows a dismissible hint: Share → Add to Home Screen.
 
 ## Using the app
 
 - **Today**: exercises logged today. **Add exercise** opens the picker.
+- **Custom exercises**: after adding one, tap **Edit** on the picker, log, or history screen to change its name or muscle group.
 - **Log sets**: previous bests, last session, large +/− controls, save, edit, delete with undo.
 - **History**: workouts by date, plus a per-exercise view.
 - **Settings**: export/import CSV. Export uses the iOS share sheet when the browser supports sharing files, so you can save to Files.

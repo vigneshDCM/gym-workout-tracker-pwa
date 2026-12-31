@@ -15,6 +15,7 @@ export default defineConfig({
         short_name: 'Gym',
         description: 'Offline gym workout tracker',
         display: 'standalone',
+        orientation: 'portrait',
         start_url: '/',
         theme_color: '#09090b',
         background_color: '#09090b',

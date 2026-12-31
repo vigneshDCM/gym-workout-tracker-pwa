@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { EditExercisePage } from '../features/exercises/EditExercisePage'
 import { ExercisePickerPage } from '../features/exercises/ExercisePickerPage'
 import { ExerciseHistoryPage } from '../features/history/ExerciseHistoryPage'
 import { HistoryPage } from '../features/history/HistoryPage'
@@ -16,6 +17,7 @@ export function AppRouter() {
           <Route element={<AppShell />}>
             <Route path="/" element={<TodayPage />} />
             <Route path="/exercises" element={<ExercisePickerPage />} />
+            <Route path="/exercises/:exerciseId/edit" element={<EditExercisePage />} />
             <Route path="/log/:exerciseId" element={<LogSetsPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/history/:exerciseId" element={<ExerciseHistoryPage />} />

@@ -30,9 +30,15 @@ const SEED: ReadonlyArray<{ id: string; name: string; muscleGroup: MuscleGroup }
   { id: 'seed-hanging-leg-raise', name: 'Hanging Leg Raise', muscleGroup: 'core' },
 ]
 
+const SEED_IDS = new Set(SEED.map((item) => item.id))
+
 export function seedExercises(): Exercise[] {
   return SEED.map((item) => ({
     ...item,
     createdAt: SEED_CREATED_AT,
   }))
+}
+
+export function isCustomExercise(exercise: Pick<Exercise, 'id'>): boolean {
+  return !SEED_IDS.has(exercise.id)
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { isCustomExercise } from '../../data/seed'
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
 import { BackButton } from '../../shared/components/BackButton'
@@ -58,14 +59,27 @@ export function ExercisePickerPage() {
 
       <ul className="mt-4 space-y-2">
         {filtered.map((exercise) => (
-          <li key={exercise.id}>
+          <li
+            key={exercise.id}
+            className="flex min-h-14 items-center gap-2 rounded-2xl bg-zinc-900 px-4"
+          >
             <Link
               to={`/log/${exercise.id}`}
-              className="flex min-h-14 items-center justify-between rounded-2xl bg-zinc-900 px-4"
+              className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3"
             >
-              <span>{exercise.name}</span>
-              <span className="text-sm capitalize text-zinc-400">{exercise.muscleGroup}</span>
+              <span className="truncate">{exercise.name}</span>
+              <span className="shrink-0 text-sm capitalize text-zinc-400">
+                {exercise.muscleGroup}
+              </span>
             </Link>
+            {isCustomExercise(exercise) ? (
+              <Link
+                to={`/exercises/${exercise.id}/edit`}
+                className="flex min-h-11 shrink-0 items-center rounded-xl px-2 text-sm text-lime-300"
+              >
+                Edit
+              </Link>
+            ) : null}
           </li>
         ))}
       </ul>
