@@ -25,6 +25,8 @@ export function ExercisePickerPage() {
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [gym.exercises, group, query])
 
+  const customCount = gym.exercises.filter(isCustomExercise).length
+
   function changeCustomGroup(next: MuscleGroup) {
     if (next === customGroup) return
     setCustomGroup(next)
@@ -70,6 +72,21 @@ export function ExercisePickerPage() {
           />
         ))}
       </div>
+
+      {customCount > 0 ? (
+        <Link
+          to="/exercises/move"
+          className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-2"
+        >
+          <span>
+            <span className="block">Move custom exercises to built-in</span>
+            <span className="block text-sm text-zinc-400">
+              Keep your history and get drawings and steps
+            </span>
+          </span>
+          <span className="shrink-0 text-sm text-lime-300">{customCount} custom</span>
+        </Link>
+      ) : null}
 
       <ul className="mt-4 space-y-2">
         {filtered.map((exercise) => (

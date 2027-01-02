@@ -23,6 +23,7 @@ export interface GymContextValue {
     muscleGroup: MuscleGroup,
     muscles: Muscle[],
   ) => Result<Exercise>
+  moveToBuiltIn: (customId: string, builtInId: string) => Result<Exercise>
   addSet: (input: {
     exerciseId: string
     date: string

@@ -39,6 +39,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
         capture(repo.addExercise({ name, muscleGroup, muscles })),
       updateExercise: (id, name, muscleGroup, muscles) =>
         capture(repo.updateExercise(id, { name, muscleGroup, muscles })),
+      moveToBuiltIn: (customId, builtInId) => capture(repo.moveToBuiltIn(customId, builtInId)),
       addSet: (input) => capture(repo.addSet(input)),
       updateSet: (id, patch) => capture(repo.updateSet(id, patch)),
       deleteSet: (id) => capture(repo.deleteSet(id)),

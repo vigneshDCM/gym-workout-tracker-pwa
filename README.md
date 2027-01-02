@@ -63,6 +63,7 @@ If you are not already in standalone mode, the app shows a dismissible hint: Sha
 
 - **Today**: exercises logged today. **Add exercise** opens the picker.
 - **Custom exercises**: after adding one, tap **Edit** on the picker, log, or history screen to change its name or muscle group.
+- **Move to built-in**: on **Add exercise**, tap **Move custom exercises to built-in** to move the logged sets of a custom exercise to a built-in one. The app suggests a match by name; the user picks and confirms. The custom exercise is then removed.
 - **Exercise details**: every built-in exercise has a looping drawing. Tap it to see the movement larger, with steps and the muscles worked. Drawings are stored with the app, so they work offline.
 - **Log sets**: previous bests, last session, large +/− controls, save, edit, delete with undo.
 - **History**: workouts by date, plus a per-exercise view. A front and back body diagram fills the muscle groups trained in the week (Monday to Sunday) of the selected day.

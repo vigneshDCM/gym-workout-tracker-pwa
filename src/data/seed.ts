@@ -800,6 +800,15 @@ export function missingSeedExercises(saved: readonly Exercise[]): Exercise[] {
   )
 }
 
+/**
+ * Built-in exercises a custom exercise can move to. Includes one hidden by this custom exercise's
+ * own name, but not one hidden by another custom exercise, as that would leave two with one name.
+ */
+export function moveTargets(customId: string, saved: readonly Exercise[]): Exercise[] {
+  const others = saved.filter((item) => item.id !== customId)
+  return [...others.filter((item) => !isCustomExercise(item)), ...missingSeedExercises(others)]
+}
+
 export function isCustomExercise(exercise: Pick<Exercise, 'id'>): boolean {
   return !SEED_MUSCLES.has(exercise.id)
 }

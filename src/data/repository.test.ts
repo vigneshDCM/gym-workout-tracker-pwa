@@ -136,6 +136,78 @@ describe('GymRepository', () => {
     )
   })
 
+  describe('moveToBuiltIn', () => {
+    const custom = { id: 'mine', name: 'goblet squat', muscleGroup: 'legs', createdAt: '2026-12-01' }
+    const makeSet = (id: string, exerciseId: string, date: string, setNumber: number, time: string) => ({
+      id,
+      exerciseId,
+      date,
+      setNumber,
+      reps: 8,
+      weightKg: 20,
+      createdAt: `${date}T${time}:00.000Z`,
+    })
+    const makeStore = (exercises: unknown[], sets: unknown[]) =>
+      createMemoryStore({
+        [STORAGE_KEYS.exercises]: JSON.stringify(exercises),
+        [STORAGE_KEYS.sets]: JSON.stringify(sets),
+      })
+
+    it('moves sets to a built-in hidden by the same name, and survives a reload', () => {
+      const store = makeStore([custom], [makeSet('a', 'mine', '2026-12-30', 1, '10:00')])
+      const repo = new GymRepository(store)
+      expect(repo.getSnapshot().exercises.some((e) => e.id === 'seed-goblet-squat')).toBe(false)
+
+      expect(repo.moveToBuiltIn('mine', 'seed-goblet-squat').ok).toBe(true)
+      const { exercises, sets } = new GymRepository(store).getSnapshot()
+      expect(exercises.some((e) => e.id === 'mine')).toBe(false)
+      expect(exercises.filter((e) => e.id === 'seed-goblet-squat')).toHaveLength(1)
+      expect(exercises).toHaveLength(seedExercises().length)
+      expect(sets).toEqual([makeSet('a', 'seed-goblet-squat', '2026-12-30', 1, '10:00')])
+    })
+
+    it('renumbers sets only on days when both were logged', () => {
+      const repo = new GymRepository(
+        makeStore(
+          [custom],
+          [
+            makeSet('a', 'mine', '2026-12-30', 1, '10:00'),
+            makeSet('b', 'seed-squat', '2026-12-30', 1, '09:00'),
+            makeSet('c', 'mine', '2026-12-29', 3, '10:00'),
+            makeSet('d', 'seed-bench-press', '2026-12-30', 1, '08:00'),
+          ],
+        ),
+      )
+      expect(repo.moveToBuiltIn('mine', 'seed-squat').ok).toBe(true)
+      expect(
+        repo.getSnapshot().sets.map((s) => [s.id, s.exerciseId, s.setNumber]),
+      ).toEqual([
+        ['a', 'seed-squat', 2],
+        ['b', 'seed-squat', 1],
+        ['c', 'seed-squat', 3],
+        ['d', 'seed-bench-press', 1],
+      ])
+    })
+
+    it('refuses built-in sources, custom targets and names held by another custom exercise', () => {
+      const other = { ...custom, id: 'other', name: 'My Squat' }
+      const repo = new GymRepository(makeStore([custom, other], []))
+      expect(repo.moveToBuiltIn('seed-squat', 'seed-bench-press').ok).toBe(false)
+      expect(repo.moveToBuiltIn('mine', 'other').ok).toBe(false)
+      expect(repo.moveToBuiltIn('other', 'seed-goblet-squat').ok).toBe(false)
+    })
+
+    it('changes nothing when the sets cannot be saved', () => {
+      const inner = makeStore([custom], [makeSet('a', 'mine', '2026-12-30', 1, '10:00')])
+      const repo = new GymRepository(quotaStore(inner))
+      const before = repo.getSnapshot()
+      const saved = inner.getItem(STORAGE_KEYS.exercises)
+      expect(repo.moveToBuiltIn('mine', 'seed-goblet-squat').ok).toBe(false)
+      expect(repo.getSnapshot()).toBe(before)
+      expect(inner.getItem(STORAGE_KEYS.exercises)).toBe(saved)
+    })
+  })
+
   it('rejects editing a built-in exercise', () => {
     const repo = new GymRepository(createMemoryStore())
     const result = repo.updateExercise('seed-bench-press', {

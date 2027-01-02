@@ -1,6 +1,6 @@
 import { createId } from '../shared/lib/ids'
 import { STORAGE_KEYS } from './keys'
-import { isCustomExercise, missingSeedExercises, seedExercises } from './seed'
+import { isCustomExercise, missingSeedExercises, moveTargets, seedExercises } from './seed'
 import {
   getLocalStorage,
   parseJson,
@@ -60,6 +60,30 @@ function corrupt(key: string): StorageError {
 
 function validation(message: string): StorageError {
   return { kind: 'validation', message }
+}
+
+/** On days when both exercises were logged, sets are renumbered in the order they were logged. */
+function moveSets(sets: WorkoutSet[], fromId: string, toId: string): WorkoutSet[] {
+  const fromDates = new Set(sets.filter((set) => set.exerciseId === fromId).map((set) => set.date))
+  const clashing = sets.filter((set) => set.exerciseId === toId && fromDates.has(set.date))
+  const clashDates = new Set(clashing.map((set) => set.date))
+
+  const numbers = new Map<string, number>()
+  const countByDate = new Map<string, number>()
+  const toRenumber = sets
+    .filter((set) => [fromId, toId].includes(set.exerciseId) && clashDates.has(set.date))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.setNumber - b.setNumber)
+  for (const set of toRenumber) {
+    const next = (countByDate.get(set.date) ?? 0) + 1
+    countByDate.set(set.date, next)
+    numbers.set(set.id, next)
+  }
+
+  return sets.map((set) => ({
+    ...set,
+    exerciseId: set.exerciseId === fromId ? toId : set.exerciseId,
+    setNumber: numbers.get(set.id) ?? set.setNumber,
+  }))
 }
 
 export class GymRepository {
@@ -230,6 +254,29 @@ export class GymRepository {
     if (!write.ok) return write
     this.snapshot = { ...this.snapshot, exercises: next, loadError: null }
     return { ok: true, value: nextExercise }
+  }
+
+  /** Moves every set of a custom exercise to a built-in one, then removes the custom exercise. */
+  moveToBuiltIn(customId: string, builtInId: string): Result<Exercise> {
+    const blocked = this.ensureWritable()
+    if (blocked) return blocked
+
+    const { exercises, sets } = this.snapshot
+    const custom = exercises.find((exercise) => exercise.id === customId)
+    if (!custom) return { ok: false, error: validation('Exercise not found.') }
+    if (!isCustomExercise(custom)) {
+      return { ok: false, error: validation('Only custom exercises can be moved.') }
+    }
+    const target = moveTargets(customId, exercises).find((item) => item.id === builtInId)
+    if (!target) return { ok: false, error: validation('Choose a built-in exercise.') }
+
+    const remaining = exercises.filter((exercise) => exercise.id !== customId)
+    const nextExercises = remaining.some((item) => item.id === target.id)
+      ? remaining
+      : [...remaining, target]
+    const write = this.replaceAll(nextExercises, moveSets(sets, customId, target.id))
+    if (!write.ok) return write
+    return { ok: true, value: target }
   }
 
   addSet(input: NewSetInput): Result<WorkoutSet> {
