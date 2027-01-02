@@ -2,17 +2,23 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { attendedDates } from '../../domain/attendance'
 import { formatDisplayDate, localDateString } from '../../domain/dates'
+import { activitiesOnDate } from '../../domain/restActivities'
 import { useGym } from '../../shared/hooks/gymContext'
 import { formatWeight } from '../../shared/lib/format'
+import { RestActivityList } from '../rest/RestActivityList'
 import { AttendanceCalendar } from './AttendanceCalendar'
+import { WeeklyActivity } from './WeeklyActivity'
 import { WeeklyMuscles } from './WeeklyMuscles'
 
 export function HistoryPage() {
-  const { exercises, sets } = useGym()
+  const { exercises, sets, activities } = useGym()
   const today = localDateString()
   const [selectedDate, setSelectedDate] = useState(today)
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
   const attended = useMemo(() => attendedDates(sets), [sets])
+
+  const restDates = useMemo(() => activities.map((item) => item.date), [activities])
+  const dayActivities = activitiesOnDate(activities, selectedDate)
 
   const usedExercises = exercises
     .filter((exercise) => sets.some((set) => set.exerciseId === exercise.id))
@@ -31,10 +37,13 @@ export function HistoryPage() {
   return (
     <div className="px-3 pt-4 pb-6">
       <h1 className="text-2xl font-semibold">History</h1>
-      <p className="mt-1 text-sm text-zinc-400">Attendance is marked on days with logged sets.</p>
+      <p className="mt-1 text-sm text-zinc-400">
+        Attendance is marked on days with logged sets. A blue dot marks walking or stretching.
+      </p>
 
       <AttendanceCalendar
         attended={attended}
+        restDates={restDates}
         today={today}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
@@ -46,6 +55,8 @@ export function HistoryPage() {
         today={today}
         selectedDate={selectedDate}
       />
+
+      <WeeklyActivity activities={activities} selectedDate={selectedDate} />
 
       {usedExercises.length > 0 ? (
         <section className="mt-4">
@@ -66,9 +77,10 @@ export function HistoryPage() {
 
       <section className="mt-5 rounded-3xl bg-zinc-900 p-4">
         <h2 className="font-medium">{formatDisplayDate(selectedDate)}</h2>
-        {daySets.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-400">No workout logged this day.</p>
-        ) : (
+        {daySets.length === 0 && dayActivities.length === 0 ? (
+          <p className="mt-3 text-sm text-zinc-400">Nothing logged this day.</p>
+        ) : null}
+        {daySets.length > 0 ? (
           <div className="mt-3 space-y-3">
             {[...grouped.entries()].map(([exerciseId, exerciseSets]) => {
               const exercise = exerciseById.get(exerciseId)
@@ -85,7 +97,12 @@ export function HistoryPage() {
               )
             })}
           </div>
-        )}
+        ) : null}
+        {dayActivities.length > 0 ? (
+          <div className="mt-3">
+            <RestActivityList activities={dayActivities} />
+          </div>
+        ) : null}
       </section>
     </div>
   )

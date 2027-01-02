@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { formatDisplayDate, localDateString } from '../../domain/dates'
 import { todaySetsForExercise } from '../../domain/lastSession'
+import { activitiesOnDate } from '../../domain/restActivities'
 import { useGym } from '../../shared/hooks/gymContext'
 import { formatWeight } from '../../shared/lib/format'
+import { RestActivityList } from '../rest/RestActivityList'
 import { ExerciseThumb } from '../exercises/ExerciseThumb'
 
 export function TodayPage() {
-  const { exercises, sets } = useGym()
+  const { exercises, sets, activities } = useGym()
   const today = localDateString()
   const logged = exercises
     .map((exercise) => ({
@@ -14,6 +16,7 @@ export function TodayPage() {
       sets: todaySetsForExercise(sets, exercise.id, today),
     }))
     .filter((item) => item.sets.length > 0)
+  const todayActivities = activitiesOnDate(activities, today)
 
   return (
     <div className="px-3 pt-4">
@@ -25,6 +28,29 @@ export function TodayPage() {
       >
         Add exercise
       </Link>
+
+      <section className="mt-4">
+        <h2 className="text-sm text-zinc-400">Rest day</h2>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <Link
+            to="/rest/walk"
+            className="flex h-12 items-center justify-center rounded-2xl bg-zinc-800 font-medium text-sky-300"
+          >
+            Log walk
+          </Link>
+          <Link
+            to="/rest/stretch"
+            className="flex h-12 items-center justify-center rounded-2xl bg-zinc-800 font-medium text-sky-300"
+          >
+            Log stretching
+          </Link>
+        </div>
+        {todayActivities.length > 0 ? (
+          <div className="mt-3 rounded-3xl bg-zinc-900 p-4">
+            <RestActivityList activities={todayActivities} />
+          </div>
+        ) : null}
+      </section>
 
       {logged.length === 0 ? (
         <p className="mt-6 rounded-3xl bg-zinc-900 px-4 py-6 text-zinc-400">

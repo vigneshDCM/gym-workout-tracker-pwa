@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Exercise, WorkoutSet } from '../../data/types'
+import type { Exercise, RestActivity, WorkoutSet } from '../../data/types'
 import { exportSetsToCsv } from './exportCsv'
 import { parseGymCsv } from './importCsv'
 import { sanitizeCsvCell } from './sanitizeCsv'
@@ -38,7 +38,7 @@ describe('CSV round-trip', () => {
   it('exports and reimports sets, including commas and quotes in names', () => {
     const csv = exportSetsToCsv(exercises, sets)
     expect(csv.split('\n')[0]).toBe(
-      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at,muscles',
+      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at,muscles,type,minutes,distance_km,stretches',
     )
 
     const parsed = parseGymCsv(csv, [])
@@ -95,6 +95,38 @@ describe('CSV round-trip', () => {
     ].join('\n')
     const parsed = parseGymCsv(csv, [])
     expect(parsed.ok).toBe(true)
-    if (parsed.ok) expect(parsed.preview.exercises[0]?.muscles).toBeUndefined()
+    if (!parsed.ok) return
+    expect(parsed.preview.exercises[0]?.muscles).toBeUndefined()
+    expect(parsed.preview.activities).toBeNull()
+  })
+
+  it('keeps walks and stretching apart from sets, and rejects bad rows', () => {
+    const activities: RestActivity[] = [
+      {
+        id: 'walk-1',
+        kind: 'walk',
+        date: '2026-12-29',
+        minutes: 30,
+        distanceKm: 2.5,
+        createdAt: '2026-12-29T10:00:00.000Z',
+      },
+      {
+        id: 'stretch-1',
+        kind: 'stretch',
+        date: '2026-12-29',
+        minutes: 10,
+        stretches: ['calves', 'hip-flexors'],
+        createdAt: '2026-12-29T11:00:00.000Z',
+      },
+    ]
+    const csv = exportSetsToCsv(exercises, sets, activities)
+    const parsed = parseGymCsv(csv, [])
+    expect(parsed.ok && parsed.preview.activities).toEqual(activities)
+    expect(parsed.ok && parsed.preview.rowCount).toBe(2)
+    expect(parsed.ok && parsed.preview.exercises).toHaveLength(1)
+
+    expect(parseGymCsv(csv.replace('hip-flexors', 'wings'), []).ok).toBe(false)
+    expect(parseGymCsv(csv.replace(',walk,30,', ',walk,0,'), []).ok).toBe(false)
+    expect(parseGymCsv(csv.replace(',walk,30,', ',swim,30,'), []).ok).toBe(false)
   })
 })

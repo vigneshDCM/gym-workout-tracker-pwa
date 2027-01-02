@@ -10,6 +10,8 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 interface AttendanceCalendarProps {
   attended: string[]
+  /** Days with a walk or stretching, marked with a dot and not counted as attendance. */
+  restDates: string[]
   today: string
   selectedDate: string
   onSelectDate: (date: string) => void
@@ -17,6 +19,7 @@ interface AttendanceCalendarProps {
 
 export function AttendanceCalendar({
   attended,
+  restDates,
   today,
   selectedDate,
   onSelectDate,
@@ -24,6 +27,7 @@ export function AttendanceCalendar({
   const [year, setYear] = useState(() => Number(today.slice(0, 4)))
   const [monthIndex, setMonthIndex] = useState(() => Number(today.slice(5, 7)) - 1)
   const attendedSet = useMemo(() => new Set(attended), [attended])
+  const restSet = useMemo(() => new Set(restDates), [restDates])
   const cells = useMemo(() => monthGrid(year, monthIndex), [year, monthIndex])
   const stats = attendanceStats(attended, today, year, monthIndex)
 
@@ -74,6 +78,7 @@ export function AttendanceCalendar({
           }
 
           const isAttended = attendedSet.has(cell.date)
+          const isRest = restSet.has(cell.date)
           const isToday = cell.date === today
           const isSelected = cell.date === selectedDate
 
@@ -81,7 +86,7 @@ export function AttendanceCalendar({
             <button
               key={cell.date}
               type="button"
-              aria-label={`${cell.date}${isAttended ? ', attended' : ''}`}
+              aria-label={`${cell.date}${isAttended ? ', attended' : ''}${isRest ? ', walking or stretching' : ''}`}
               aria-pressed={isSelected}
               onClick={() => onSelectDate(cell.date!)}
               className={`flex h-11 flex-col items-center justify-center rounded-2xl text-sm ${
@@ -93,6 +98,12 @@ export function AttendanceCalendar({
               } ${isToday && !isSelected ? 'ring-1 ring-lime-300/70' : ''}`}
             >
               {cell.day}
+              {isRest ? (
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-sky-800' : 'bg-sky-400'}`}
+                />
+              ) : null}
             </button>
           )
         })}

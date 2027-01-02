@@ -1,10 +1,18 @@
 import Papa from 'papaparse'
-import { isMuscle, isMuscleGroup } from '../../data/validate'
-import type { Exercise, MuscleGroup } from '../../data/types'
+import {
+  isActivityMinutes,
+  isDistanceKm,
+  isMuscle,
+  isMuscleGroup,
+  isRestKind,
+  isStretch,
+} from '../../data/validate'
+import type { Exercise, MuscleGroup, RestActivity, RestKind } from '../../data/types'
 import { isValidLocalDate } from '../dates'
 import {
   CSV_HEADER,
   CSV_MUSCLES_COLUMN,
+  CSV_TYPE_COLUMN,
   type CsvParseResult,
   type CsvRowError,
   type ParsedCsvSet,
@@ -26,6 +34,44 @@ function parseWeight(value: string): number | null {
   const parsed = Number(value)
   if (!Number.isFinite(parsed) || parsed < 0) return null
   return parsed
+}
+
+function listCell(row: Record<string, string>, key: string): string[] {
+  return cell(row, key)
+    .toLowerCase()
+    .split(';')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+/** The id, date and timestamp are checked by the caller, as every row type has them. */
+function parseActivityRow(
+  row: Record<string, string>,
+  kind: RestKind,
+): { activity: Omit<RestActivity, 'id' | 'date' | 'createdAt'>; problems: string[] } {
+  const problems: string[] = []
+  const minutes = Number(cell(row, 'minutes'))
+  if (!isActivityMinutes(minutes)) problems.push('minutes must be a whole number from 1 to 1440')
+
+  const distanceRaw = kind === 'walk' ? cell(row, 'distance_km') : ''
+  const distanceKm = distanceRaw === '' ? undefined : Number(distanceRaw)
+  if (distanceKm !== undefined && !isDistanceKm(distanceKm)) {
+    problems.push('distance_km must be more than 0')
+  }
+
+  const stretchesRaw = kind === 'stretch' ? listCell(row, 'stretches') : []
+  const stretches = stretchesRaw.filter(isStretch)
+  if (stretches.length !== stretchesRaw.length) problems.push('stretches is invalid')
+
+  return {
+    activity: {
+      kind,
+      minutes,
+      ...(distanceKm === undefined ? {} : { distanceKm }),
+      ...(stretches.length > 0 ? { stretches } : {}),
+    },
+    problems,
+  }
 }
 
 export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvParseResult {
@@ -62,6 +108,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     existingExercises.map((exercise) => [exercise.name.toLowerCase(), exercise]),
   )
   const createdExercises: Exercise[] = []
+  const activities: RestActivity[] = []
 
   parsed.data.forEach((row, index) => {
     const rowNumber = index + 2
@@ -69,11 +116,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     const date = cell(row, 'date')
     const exerciseName = cell(row, 'exercise')
     const muscleRaw = cell(row, 'muscle_group').toLowerCase()
-    const musclesRaw = cell(row, CSV_MUSCLES_COLUMN)
-      .toLowerCase()
-      .split(';')
-      .map((item) => item.trim())
-      .filter(Boolean)
+    const musclesRaw = listCell(row, CSV_MUSCLES_COLUMN)
     const muscles = musclesRaw.filter(isMuscle)
     const setNumber = parsePositiveInt(cell(row, 'set_number'))
     const reps = parsePositiveInt(cell(row, 'reps'))
@@ -88,6 +131,23 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     if (!isValidLocalDate(date)) {
       errors.push({ row: rowNumber, message: 'date must be YYYY-MM-DD' })
     }
+    const createdAtOk = Boolean(createdAt) && !Number.isNaN(Date.parse(createdAt))
+    if (!createdAtOk) {
+      errors.push({ row: rowNumber, message: 'created_at must be a valid timestamp' })
+    }
+
+    const type = cell(row, CSV_TYPE_COLUMN).toLowerCase() || 'set'
+    if (isRestKind(type)) {
+      const { activity, problems } = parseActivityRow(row, type)
+      errors.push(...problems.map((message) => ({ row: rowNumber, message })))
+      activities.push({ id: setId, date, createdAt, ...activity })
+      return
+    }
+    if (type !== 'set') {
+      errors.push({ row: rowNumber, message: 'type must be set, walk or stretch' })
+      return
+    }
+
     if (!exerciseName) errors.push({ row: rowNumber, message: 'exercise is required' })
     if (!isMuscleGroup(muscleRaw)) {
       errors.push({ row: rowNumber, message: 'muscle_group is invalid' })
@@ -104,9 +164,6 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     if (weightKg === null) {
       errors.push({ row: rowNumber, message: 'weight_kg must be 0 or more' })
     }
-    if (!createdAt || Number.isNaN(Date.parse(createdAt))) {
-      errors.push({ row: rowNumber, message: 'created_at must be a valid timestamp' })
-    }
 
     if (
       !setId ||
@@ -116,8 +173,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
       setNumber === null ||
       reps === null ||
       weightKg === null ||
-      !createdAt ||
-      Number.isNaN(Date.parse(createdAt))
+      !createdAtOk
     ) {
       return
     }
@@ -158,6 +214,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     preview: {
       sets: parsedSets,
       exercises: createdExercises,
+      activities: fields.includes(CSV_TYPE_COLUMN) ? activities : null,
       rowCount: parsedSets.length,
     },
   }
@@ -166,9 +223,11 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
 export function previewToImportPayload(preview: {
   sets: ParsedCsvSet[]
   exercises: Exercise[]
-}): { exercises: Exercise[]; sets: ParsedCsvSet['set'][] } {
+  activities: RestActivity[] | null
+}): { exercises: Exercise[]; sets: ParsedCsvSet['set'][]; activities: RestActivity[] | null } {
   return {
     exercises: preview.exercises,
     sets: preview.sets.map((item) => item.set),
+    activities: preview.activities,
   }
 }

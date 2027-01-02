@@ -5,6 +5,7 @@ import { suggestBuiltIn } from '../../domain/matchBuiltIn'
 import { BackButton } from '../../shared/components/BackButton'
 import { useGym } from '../../shared/hooks/gymContext'
 import { muscleGroupLabel } from '../../shared/lib/format'
+import { MovePreview } from './MovePreview'
 
 const setCountLabel = (count: number) => `${count} ${count === 1 ? 'set' : 'sets'}`
 
@@ -101,6 +102,8 @@ function MoveRow({ custom, onMoved }: { custom: Exercise; onMoved: (status: stri
           </optgroup>
         ))}
       </select>
+
+      {target ? <MovePreview exercise={target} /> : null}
 
       {confirming && target ? (
         <div className="mt-3 space-y-2">

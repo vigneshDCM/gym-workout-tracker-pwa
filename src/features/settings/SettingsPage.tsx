@@ -25,7 +25,7 @@ export function SettingsPage() {
   }, [preview])
 
   async function onExport() {
-    const csv = exportSetsToCsv(gym.exercises, gym.sets)
+    const csv = exportSetsToCsv(gym.exercises, gym.sets, gym.activities)
     try {
       await shareOrDownloadCsv(exportFilename(today), csv)
       const marked = gym.markExported()
@@ -56,12 +56,12 @@ export function SettingsPage() {
     const payload = previewToImportPayload(preview)
     const result =
       mode === 'merge'
-        ? gym.mergeImport(payload.exercises, payload.sets)
-        : gym.replaceImport(payload.exercises, payload.sets)
+        ? gym.mergeImport(payload.exercises, payload.sets, payload.activities)
+        : gym.replaceImport(payload.exercises, payload.sets, payload.activities)
     if (result.ok) {
       setPreview(null)
       setConfirmReplace(false)
-      setStatus(mode === 'merge' ? 'Import merged.' : 'All sets replaced from backup.')
+      setStatus(mode === 'merge' ? 'Import merged.' : 'All data replaced from backup.')
     }
   }
 
@@ -121,6 +121,9 @@ export function SettingsPage() {
               {previewExercises.length > 0
                 ? `, ${previewExercises.length} new exercises`
                 : ''}
+              {preview.activities?.length
+                ? `, ${preview.activities.length} walking or stretching entries`
+                : ''}
             </p>
             {previewExercises.length > 0 ? (
               <p className="text-sm text-zinc-400">New: {previewExercises.join(', ')}</p>
@@ -135,7 +138,9 @@ export function SettingsPage() {
             {confirmReplace ? (
               <div className="space-y-2 rounded-2xl border border-rose-400/40 p-3">
                 <p className="text-sm text-rose-100">
-                  Replace all sets with this file? This cannot be undone.
+                  {preview.activities === null
+                    ? 'Replace all sets with this file? Walking and stretching entries are kept. This cannot be undone.'
+                    : 'Replace all sets, walking and stretching entries with this file? This cannot be undone.'}
                 </p>
                 <button
                   type="button"

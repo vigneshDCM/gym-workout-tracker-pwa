@@ -43,6 +43,41 @@ export interface WorkoutSet {
   createdAt: string
 }
 
+export const REST_KINDS = ['walk', 'stretch'] as const
+
+export type RestKind = (typeof REST_KINDS)[number]
+
+/** Saved in users' data. Never change or remove one. */
+export const STRETCHES = [
+  'neck',
+  'chest',
+  'shoulders',
+  'triceps',
+  'upper-back',
+  'lower-back',
+  'hip-flexors',
+  'glutes',
+  'hamstrings',
+  'quads',
+  'inner-thighs',
+  'calves',
+] as const
+
+export type Stretch = (typeof STRETCHES)[number]
+
+/** A walk or stretching session. Kept apart from sets, so it never counts as a gym workout. */
+export interface RestActivity {
+  id: string
+  kind: RestKind
+  date: string
+  minutes: number
+  /** Walks only. */
+  distanceKm?: number | undefined
+  /** Stretching only. */
+  stretches?: Stretch[] | undefined
+  createdAt: string
+}
+
 export interface GymMeta {
   lastExportAt: string | null
   seeded: boolean

@@ -6,6 +6,7 @@ import { MoveExercisesPage } from '../features/exercises/MoveExercisesPage'
 import { ExerciseHistoryPage } from '../features/history/ExerciseHistoryPage'
 import { HistoryPage } from '../features/history/HistoryPage'
 import { LogSetsPage } from '../features/log/LogSetsPage'
+import { RestActivityPage } from '../features/rest/RestActivityPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { TodayPage } from '../features/today/TodayPage'
 import { GymProvider } from '../shared/hooks/GymProvider'
@@ -23,6 +24,8 @@ export function AppRouter() {
             <Route path="/exercises/:exerciseId" element={<ExerciseDetailPage />} />
             <Route path="/exercises/:exerciseId/edit" element={<EditExercisePage />} />
             <Route path="/log/:exerciseId" element={<LogSetsPage />} />
+            <Route path="/rest/:kind" element={<RestActivityPage />} />
+            <Route path="/rest/:kind/:activityId" element={<RestActivityPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/history/:exerciseId" element={<ExerciseHistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />

@@ -31,6 +31,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
     () => ({
       exercises: snapshot.exercises,
       sets: snapshot.sets,
+      activities: snapshot.activities,
       meta: snapshot.meta,
       loadError: snapshot.loadError,
       saveError,
@@ -45,8 +46,13 @@ export function GymProvider({ children }: { children: ReactNode }) {
       deleteSet: (id) => capture(repo.deleteSet(id)),
       restoreSet: (set) => capture(repo.restoreSet(set)),
       replaceAll: (exercises, sets) => capture(repo.replaceAll(exercises, sets)),
-      mergeImport: (exercises, sets) => capture(repo.mergeImport(exercises, sets)),
-      replaceImport: (exercises, sets) => capture(repo.replaceImport(exercises, sets)),
+      addActivity: (input) => capture(repo.addActivity(input)),
+      updateActivity: (id, input) => capture(repo.updateActivity(id, input)),
+      deleteActivity: (id) => capture(repo.deleteActivity(id)),
+      mergeImport: (exercises, sets, activities) =>
+        capture(repo.mergeImport(exercises, sets, activities)),
+      replaceImport: (exercises, sets, activities) =>
+        capture(repo.replaceImport(exercises, sets, activities)),
       markExported: () => capture(repo.markExported()),
       dismissInstallHint: () => capture(repo.dismissInstallHint()),
     }),

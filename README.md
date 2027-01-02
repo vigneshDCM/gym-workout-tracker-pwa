@@ -63,10 +63,11 @@ If you are not already in standalone mode, the app shows a dismissible hint: Sha
 
 - **Today**: exercises logged today. **Add exercise** opens the picker.
 - **Custom exercises**: after adding one, tap **Edit** on the picker, log, or history screen to change its name or muscle group.
-- **Move to built-in**: on **Add exercise**, tap **Move custom exercises to built-in** to move the logged sets of a custom exercise to a built-in one. The app suggests a match by name; the user picks and confirms. The custom exercise is then removed.
+- **Move to built-in**: on **Add exercise**, tap **Move custom exercises to built-in** to move the logged sets of a custom exercise to a built-in one. The app suggests a match by name; the user picks, sees a preview (drawing, muscles and steps) and confirms. The custom exercise is then removed.
 - **Exercise details**: every built-in exercise has a looping drawing. Tap it to see the movement larger, with steps and the muscles worked. Drawings are stored with the app, so they work offline.
 - **Log sets**: previous bests, last session, large +/− controls, save, edit, delete with undo.
-- **History**: workouts by date, plus a per-exercise view. A front and back body diagram fills the muscle groups trained in the week (Monday to Sunday) of the selected day.
+- **Rest day**: log a walk (minutes, optional distance) or stretching (minutes, which stretches) from Today. These do not count as gym attendance or sets.
+- **History**: workouts by date, plus a per-exercise view. Days with a walk or stretching get a blue dot, and weekly totals are shown. A front and back body diagram fills the muscle groups trained in the week (Monday to Sunday) of the selected day.
 - **Settings**: export/import CSV. Export uses the iOS share sheet when the browser supports sharing files, so you can save to Files. The app version is shown at the bottom; it comes from `version` in `package.json`.
 
 Backup file name: `gym-backup-YYYY-MM-DD.csv`.
@@ -75,6 +76,7 @@ Storage keys:
 
 - `gym.v1.exercises`
 - `gym.v1.sets`
+- `gym.v1.activities` (walks and stretching)
 - `gym.v1.meta` (last export date and install-hint flag)
 
 If a save fails (quota or corrupted data), the app keeps existing data and shows an error.

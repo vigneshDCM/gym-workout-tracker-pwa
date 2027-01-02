@@ -2,10 +2,15 @@ import { isValidLocalDate } from '../domain/dates'
 import {
   MUSCLE_GROUPS,
   MUSCLES,
+  REST_KINDS,
+  STRETCHES,
   type Exercise,
   type GymMeta,
   type Muscle,
   type MuscleGroup,
+  type RestActivity,
+  type RestKind,
+  type Stretch,
   type WorkoutSet,
 } from './types'
 
@@ -65,6 +70,49 @@ export function isExerciseList(value: unknown): value is Exercise[] {
 
 export function isWorkoutSetList(value: unknown): value is WorkoutSet[] {
   return Array.isArray(value) && value.every(isWorkoutSet)
+}
+
+export const MAX_ACTIVITY_MINUTES = 24 * 60
+
+export function isRestKind(value: unknown): value is RestKind {
+  return typeof value === 'string' && (REST_KINDS as readonly string[]).includes(value)
+}
+
+export function isStretch(value: unknown): value is Stretch {
+  return typeof value === 'string' && (STRETCHES as readonly string[]).includes(value)
+}
+
+export function isActivityMinutes(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_ACTIVITY_MINUTES
+  )
+}
+
+export function isDistanceKm(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+export function isRestActivity(value: unknown): value is RestActivity {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return (
+    isNonEmptyString(item.id) &&
+    isRestKind(item.kind) &&
+    typeof item.date === 'string' &&
+    isValidLocalDate(item.date) &&
+    isActivityMinutes(item.minutes) &&
+    (item.distanceKm === undefined || isDistanceKm(item.distanceKm)) &&
+    (item.stretches === undefined ||
+      (Array.isArray(item.stretches) && item.stretches.every(isStretch))) &&
+    isIsoTimestamp(item.createdAt)
+  )
+}
+
+export function isRestActivityList(value: unknown): value is RestActivity[] {
+  return Array.isArray(value) && value.every(isRestActivity)
 }
 
 export function isGymMeta(value: unknown): value is GymMeta {

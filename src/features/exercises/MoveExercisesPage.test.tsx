@@ -34,3 +34,27 @@ it('moves a custom exercise to the suggested built-in only after confirming', ()
   expect(screen.getByRole('status')).toHaveTextContent('DB Row: 1 set moved to Dumbbell Row.')
   expect(screen.getByText('You have no custom exercises left to move.')).toBeInTheDocument()
 })
+
+it('previews the chosen built-in exercise before moving', () => {
+  const repo = resetGymRepositoryForTests(createMemoryStore())
+  const added = repo.addExercise({ name: 'DB Row', muscleGroup: 'back' })
+  if (!added.ok) throw new Error('setup failed')
+
+  render(
+    <GymProvider>
+      <MemoryRouter>
+        <MoveExercisesPage />
+      </MemoryRouter>
+    </GymProvider>,
+  )
+  const select = screen.getByLabelText('Move to (suggested)')
+  expect(screen.getByRole('region', { name: 'Preview of Dumbbell Row' })).toBeInTheDocument()
+
+  fireEvent.change(select, { target: { value: 'seed-goblet-squat' } })
+  expect(screen.getByRole('region', { name: 'Preview of Goblet Squat' })).toBeInTheDocument()
+  expect(screen.getByRole('img')).toHaveAttribute('src', '/exercise-art/goblet-squat.webp')
+
+  fireEvent.change(select, { target: { value: '' } })
+  expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  expect(repo.getSnapshot().exercises.some((item) => item.id === added.value.id)).toBe(true)
+})

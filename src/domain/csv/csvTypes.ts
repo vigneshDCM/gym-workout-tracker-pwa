@@ -1,4 +1,4 @@
-import type { Exercise, MuscleGroup, WorkoutSet } from '../../data/types'
+import type { Exercise, MuscleGroup, RestActivity, WorkoutSet } from '../../data/types'
 
 export const CSV_HEADER = [
   'set_id',
@@ -14,6 +14,10 @@ export const CSV_HEADER = [
 /** Optional on import, so files exported before it existed still load. */
 export const CSV_MUSCLES_COLUMN = 'muscles'
 
+/** Also optional on import. Type is set, walk or stretch; a file without it holds only sets. */
+export const CSV_TYPE_COLUMN = 'type'
+export const CSV_ACTIVITY_COLUMNS = ['minutes', 'distance_km', 'stretches'] as const
+
 export interface CsvRowError {
   row: number
   message: string
@@ -28,6 +32,8 @@ export interface ParsedCsvSet {
 export interface CsvPreview {
   sets: ParsedCsvSet[]
   exercises: Exercise[]
+  /** Null when the file was exported before rest day activities existed. */
+  activities: RestActivity[] | null
   rowCount: number
 }
 

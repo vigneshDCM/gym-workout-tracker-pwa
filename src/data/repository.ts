@@ -13,14 +13,20 @@ import type {
   GymMeta,
   Muscle,
   MuscleGroup,
+  RestActivity,
+  RestKind,
   Result,
   StorageError,
+  Stretch,
   WorkoutSet,
 } from './types'
 import {
   defaultMeta,
+  isActivityMinutes,
+  isDistanceKm,
   isExerciseList,
   isGymMeta,
+  isRestActivityList,
   isWorkoutSetList,
   normalizeMeta,
 } from './validate'
@@ -28,6 +34,7 @@ import {
 export interface GymSnapshot {
   exercises: Exercise[]
   sets: WorkoutSet[]
+  activities: RestActivity[]
   meta: GymMeta
   loadError: StorageError | null
 }
@@ -44,6 +51,14 @@ export interface NewSetInput {
   setNumber: number
   reps: number
   weightKg: number
+}
+
+export interface ActivityInput {
+  kind: RestKind
+  date: string
+  minutes: number
+  distanceKm?: number | undefined
+  stretches?: Stretch[] | undefined
 }
 
 export interface SetPatch {
@@ -102,6 +117,7 @@ export class GymRepository {
     this.snapshot = {
       exercises: [],
       sets: [],
+      activities: [],
       meta: defaultMeta(),
       loadError: this.store
         ? null
@@ -122,11 +138,13 @@ export class GymRepository {
 
     const exercisesRead = this.readExercises()
     const setsRead = this.readSets()
+    const activitiesRead = this.readActivities()
     const metaRead = this.readMeta()
 
     const firstError =
       (!exercisesRead.ok && exercisesRead.error) ||
       (!setsRead.ok && setsRead.error) ||
+      (!activitiesRead.ok && activitiesRead.error) ||
       (!metaRead.ok && metaRead.error) ||
       null
 
@@ -135,18 +153,20 @@ export class GymRepository {
       this.snapshot = {
         exercises: exercisesRead.ok ? exercisesRead.value : [],
         sets: setsRead.ok ? setsRead.value : [],
+        activities: activitiesRead.ok ? activitiesRead.value : [],
         meta: metaRead.ok ? metaRead.value : defaultMeta(),
         loadError: firstError,
       }
       return this.snapshot
     }
 
-    if (!exercisesRead.ok || !setsRead.ok || !metaRead.ok) {
+    if (!exercisesRead.ok || !setsRead.ok || !activitiesRead.ok || !metaRead.ok) {
       return this.snapshot
     }
 
     let exercises = exercisesRead.value
     let sets = setsRead.value
+    const activities = activitiesRead.value
     let meta = metaRead.value
     this.writesBlocked = false
 
@@ -157,6 +177,7 @@ export class GymRepository {
         this.snapshot = {
           exercises,
           sets,
+          activities,
           meta,
           loadError: write.error,
         }
@@ -175,7 +196,7 @@ export class GymRepository {
     if (setsRead.missing) {
       const write = this.persistSets([])
       if (!write.ok) {
-        this.snapshot = { exercises, sets: [], meta, loadError: write.error }
+        this.snapshot = { exercises, sets: [], activities, meta, loadError: write.error }
         return this.snapshot
       }
       sets = []
@@ -185,12 +206,12 @@ export class GymRepository {
       meta = { ...meta, seeded: true }
       const write = this.persistMeta(meta)
       if (!write.ok) {
-        this.snapshot = { exercises, sets, meta, loadError: write.error }
+        this.snapshot = { exercises, sets, activities, meta, loadError: write.error }
         return this.snapshot
       }
     }
 
-    this.snapshot = { exercises, sets, meta, loadError: null }
+    this.snapshot = { exercises, sets, activities, meta, loadError: null }
     return this.snapshot
   }
 
@@ -355,6 +376,59 @@ export class GymRepository {
     return { ok: true, value: set }
   }
 
+  addActivity(input: ActivityInput): Result<RestActivity> {
+    return this.saveActivity(input, null)
+  }
+
+  updateActivity(id: string, input: ActivityInput): Result<RestActivity> {
+    const current = this.snapshot.activities.find((item) => item.id === id)
+    if (!current) return { ok: false, error: validation('Activity not found.') }
+    return this.saveActivity(input, current)
+  }
+
+  deleteActivity(id: string): Result<RestActivity> {
+    const blocked = this.ensureWritable()
+    if (blocked) return blocked
+
+    const current = this.snapshot.activities.find((item) => item.id === id)
+    if (!current) return { ok: false, error: validation('Activity not found.') }
+
+    const next = this.snapshot.activities.filter((item) => item.id !== id)
+    const write = this.persistActivities(next)
+    if (!write.ok) return write
+    this.snapshot = { ...this.snapshot, activities: next, loadError: null }
+    return { ok: true, value: current }
+  }
+
+  private saveActivity(input: ActivityInput, current: RestActivity | null): Result<RestActivity> {
+    const blocked = this.ensureWritable()
+    if (blocked) return blocked
+
+    if (!isActivityMinutes(input.minutes)) {
+      return { ok: false, error: validation('Minutes must be a whole number from 1 to 1440.') }
+    }
+    if (input.distanceKm !== undefined && !isDistanceKm(input.distanceKm)) {
+      return { ok: false, error: validation('Distance must be more than 0, or left empty.') }
+    }
+
+    const activity: RestActivity = {
+      id: current?.id ?? createId(),
+      kind: input.kind,
+      date: input.date,
+      minutes: input.minutes,
+      distanceKm: input.kind === 'walk' ? input.distanceKm : undefined,
+      stretches: input.kind === 'stretch' ? input.stretches : undefined,
+      createdAt: current?.createdAt ?? new Date().toISOString(),
+    }
+    const next = current
+      ? this.snapshot.activities.map((item) => (item.id === activity.id ? activity : item))
+      : [...this.snapshot.activities, activity]
+    const write = this.persistActivities(next)
+    if (!write.ok) return write
+    this.snapshot = { ...this.snapshot, activities: next, loadError: null }
+    return { ok: true, value: activity }
+  }
+
   replaceAll(exercises: Exercise[], sets: WorkoutSet[]): Result<GymSnapshot> {
     const blocked = this.ensureWritable()
     if (blocked) return blocked
@@ -378,22 +452,36 @@ export class GymRepository {
     return { ok: true, value: this.snapshot }
   }
 
-  mergeImport(exercises: Exercise[], sets: WorkoutSet[]): Result<GymSnapshot> {
-    return this.applyImport('merge', exercises, sets)
+  mergeImport(
+    exercises: Exercise[],
+    sets: WorkoutSet[],
+    activities: RestActivity[] | null = null,
+  ): Result<GymSnapshot> {
+    return this.applyImport('merge', exercises, sets, activities)
   }
 
-  replaceImport(exercises: Exercise[], sets: WorkoutSet[]): Result<GymSnapshot> {
-    return this.applyImport('replace', exercises, sets)
+  /** Null activities means the file predates them, so the saved ones are kept. */
+  replaceImport(
+    exercises: Exercise[],
+    sets: WorkoutSet[],
+    activities: RestActivity[] | null = null,
+  ): Result<GymSnapshot> {
+    return this.applyImport('replace', exercises, sets, activities)
   }
 
   private applyImport(
     mode: 'merge' | 'replace',
     exercises: Exercise[],
     sets: WorkoutSet[],
+    activities: RestActivity[] | null,
   ): Result<GymSnapshot> {
     const blocked = this.ensureWritable()
     if (blocked) return blocked
-    if (!isExerciseList(exercises) || !isWorkoutSetList(sets)) {
+    if (
+      !isExerciseList(exercises) ||
+      !isWorkoutSetList(sets) ||
+      (activities !== null && !isRestActivityList(activities))
+    ) {
       return { ok: false, error: validation('Imported data is invalid.') }
     }
 
@@ -420,7 +508,7 @@ export class GymRepository {
     }))
 
     if (mode === 'replace') {
-      return this.replaceAll(nextExercises, remappedSets)
+      return this.replaceWithActivities(nextExercises, remappedSets, activities)
     }
 
     const existingSetIds = new Set(this.snapshot.sets.map((item) => item.id))
@@ -431,7 +519,32 @@ export class GymRepository {
       existingSetIds.add(incoming.id)
     }
 
-    return this.replaceAll(nextExercises, nextSets)
+    const existingActivityIds = new Set(this.snapshot.activities.map((item) => item.id))
+    const newActivities = (activities ?? []).filter((item) => !existingActivityIds.has(item.id))
+    return this.replaceWithActivities(nextExercises, nextSets, [
+      ...this.snapshot.activities,
+      ...newActivities,
+    ])
+  }
+
+  /** Saves everything or nothing: activities are put back if the sets cannot be saved. */
+  private replaceWithActivities(
+    exercises: Exercise[],
+    sets: WorkoutSet[],
+    activities: RestActivity[] | null,
+  ): Result<GymSnapshot> {
+    if (activities === null) return this.replaceAll(exercises, sets)
+
+    const previous = this.snapshot.activities
+    const write = this.persistActivities(activities)
+    if (!write.ok) return write
+    const replaced = this.replaceAll(exercises, sets)
+    if (!replaced.ok) {
+      this.persistActivities(previous)
+      return replaced
+    }
+    this.snapshot = { ...this.snapshot, activities }
+    return { ok: true, value: this.snapshot }
   }
 
   markExported(at: string = new Date().toISOString()): Result<GymMeta> {
@@ -505,6 +618,10 @@ export class GymRepository {
     return this.readList(STORAGE_KEYS.sets, isWorkoutSetList)
   }
 
+  private readActivities(): Result<RestActivity[]> & { missing?: boolean } {
+    return this.readList(STORAGE_KEYS.activities, isRestActivityList)
+  }
+
   private readMeta(): Result<GymMeta> & { missing?: boolean } {
     if (!this.store) {
       return { ok: false, error: { kind: 'unavailable', message: 'Local storage is unavailable.' } }
@@ -542,6 +659,10 @@ export class GymRepository {
 
   private persistSets(sets: WorkoutSet[]): Result<void> {
     return this.persist(STORAGE_KEYS.sets, sets)
+  }
+
+  private persistActivities(activities: RestActivity[]): Result<void> {
+    return this.persist(STORAGE_KEYS.activities, activities)
   }
 
   private persistMeta(meta: GymMeta): Result<void> {
