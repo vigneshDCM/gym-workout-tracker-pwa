@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { isCustomExercise } from '../../data/seed'
-import { MUSCLE_GROUPS, type MuscleGroup } from '../../data/types'
+import { MUSCLE_GROUPS, type Muscle, type MuscleGroup } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
 import { BackButton } from '../../shared/components/BackButton'
 import { muscleGroupLabel } from '../../shared/lib/format'
+import { MusclePicker } from './MusclePicker'
 
 export function EditExercisePage() {
   const { exerciseId = '' } = useParams()
@@ -14,12 +15,14 @@ export function EditExercisePage() {
 
   const [name, setName] = useState(exercise?.name ?? '')
   const [muscleGroup, setMuscleGroup] = useState<MuscleGroup>(exercise?.muscleGroup ?? 'chest')
+  const [muscles, setMuscles] = useState<Muscle[]>(exercise?.muscles ?? [])
   const [loadedId, setLoadedId] = useState(exercise?.id ?? '')
 
   if (exercise && loadedId !== exercise.id) {
     setLoadedId(exercise.id)
     setName(exercise.name)
     setMuscleGroup(exercise.muscleGroup)
+    setMuscles(exercise.muscles ?? [])
   }
 
   if (!exercise) {
@@ -49,7 +52,7 @@ export function EditExercisePage() {
 
   function save() {
     if (!exercise) return
-    const result = gym.updateExercise(exercise.id, name, muscleGroup)
+    const result = gym.updateExercise(exercise.id, name, muscleGroup, muscles)
     if (result.ok) navigate(-1)
   }
 
@@ -79,7 +82,10 @@ export function EditExercisePage() {
         <select
           id="exercise-group"
           value={muscleGroup}
-          onChange={(event) => setMuscleGroup(event.target.value as MuscleGroup)}
+          onChange={(event) => {
+            setMuscleGroup(event.target.value as MuscleGroup)
+            setMuscles([])
+          }}
           className="mt-2 h-12 w-full rounded-2xl bg-zinc-950 px-4 outline-none ring-1 ring-zinc-700"
           style={{ fontSize: 16 }}
         >
@@ -89,6 +95,8 @@ export function EditExercisePage() {
             </option>
           ))}
         </select>
+
+        <MusclePicker group={muscleGroup} selected={muscles} onChange={setMuscles} />
 
         <button
           type="button"

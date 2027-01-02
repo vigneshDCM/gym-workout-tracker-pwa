@@ -1,7 +1,7 @@
-import { MUSCLE_GROUPS, type Exercise, type WorkoutSet } from '../../data/types'
+import { MUSCLES, type Exercise, type WorkoutSet } from '../../data/types'
 import { parseLocalDate } from '../../domain/dates'
 import { weekRange, weeklySetCounts } from '../../domain/weeklyMuscles'
-import { muscleGroupLabel } from '../../shared/lib/format'
+import { muscleLabel } from '../../shared/lib/format'
 import { BodyDiagram } from './BodyDiagram'
 
 interface WeeklyMusclesProps {
@@ -14,7 +14,7 @@ interface WeeklyMusclesProps {
 export function WeeklyMuscles({ exercises, sets, today, selectedDate }: WeeklyMusclesProps) {
   const week = weekRange(selectedDate)
   const counts = weeklySetCounts(exercises, sets, week)
-  const targeted = new Set(MUSCLE_GROUPS.filter((group) => counts[group] > 0))
+  const targeted = MUSCLES.filter((muscle) => counts.has(muscle))
   const isThisWeek = week.start === weekRange(today).start
 
   return (
@@ -26,24 +26,26 @@ export function WeeklyMuscles({ exercises, sets, today, selectedDate }: WeeklyMu
       </p>
 
       <div className="mt-4">
-        <BodyDiagram targeted={targeted} />
+        <BodyDiagram targeted={new Set(targeted)} />
       </div>
 
-      <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
-        {MUSCLE_GROUPS.map((group) => (
-          <li
-            key={group}
-            className={`rounded-2xl px-2 py-2 ${
-              counts[group] > 0 ? 'bg-lime-400/15 text-lime-300' : 'bg-zinc-950 text-zinc-400'
-            }`}
-          >
-            <p className="text-sm font-medium">{muscleGroupLabel(group)}</p>
-            <p className="text-[11px]">
-              {counts[group]} {counts[group] === 1 ? 'set' : 'sets'}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {targeted.length === 0 ? (
+        <p className="mt-4 text-center text-sm text-zinc-400">No sets logged in this week.</p>
+      ) : (
+        <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
+          {targeted.map((muscle) => {
+            const count = counts.get(muscle) ?? 0
+            return (
+              <li key={muscle} className="rounded-2xl bg-lime-400/15 px-2 py-2 text-lime-300">
+                <p className="text-sm font-medium">{muscleLabel(muscle)}</p>
+                <p className="text-[11px]">
+                  {count} {count === 1 ? 'set' : 'sets'}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

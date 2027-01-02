@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type {
   Exercise,
   GymMeta,
+  Muscle,
   MuscleGroup,
   Result,
   StorageError,
@@ -15,8 +16,13 @@ export interface GymContextValue {
   loadError: StorageError | null
   saveError: string | null
   clearSaveError: () => void
-  addExercise: (name: string, muscleGroup: MuscleGroup) => Result<Exercise>
-  updateExercise: (id: string, name: string, muscleGroup: MuscleGroup) => Result<Exercise>
+  addExercise: (name: string, muscleGroup: MuscleGroup, muscles: Muscle[]) => Result<Exercise>
+  updateExercise: (
+    id: string,
+    name: string,
+    muscleGroup: MuscleGroup,
+    muscles: Muscle[],
+  ) => Result<Exercise>
   addSet: (input: {
     exerciseId: string
     date: string

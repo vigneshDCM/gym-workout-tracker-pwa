@@ -1,6 +1,6 @@
 import { createId } from '../shared/lib/ids'
 import { STORAGE_KEYS } from './keys'
-import { isCustomExercise, seedExercises } from './seed'
+import { isCustomExercise, missingSeedExercises, seedExercises } from './seed'
 import {
   getLocalStorage,
   parseJson,
@@ -11,6 +11,7 @@ import {
 import type {
   Exercise,
   GymMeta,
+  Muscle,
   MuscleGroup,
   Result,
   StorageError,
@@ -34,6 +35,7 @@ export interface GymSnapshot {
 export interface NewExerciseInput {
   name: string
   muscleGroup: MuscleGroup
+  muscles?: Muscle[]
 }
 
 export interface NewSetInput {
@@ -137,6 +139,13 @@ export class GymRepository {
         return this.snapshot
       }
       meta = { ...meta, seeded: true }
+    } else {
+      const missing = missingSeedExercises(exercises)
+      if (missing.length > 0) {
+        const next = [...exercises, ...missing]
+        // If this save fails the saved list still works; the next load tries again.
+        if (this.persistExercises(next).ok) exercises = next
+      }
     }
 
     if (setsRead.missing) {
@@ -177,6 +186,7 @@ export class GymRepository {
       id: createId(),
       name,
       muscleGroup: input.muscleGroup,
+      muscles: input.muscles?.length ? input.muscles : undefined,
       createdAt: new Date().toISOString(),
     }
     const next = [...this.snapshot.exercises, exercise]
@@ -211,6 +221,7 @@ export class GymRepository {
       ...current,
       name,
       muscleGroup: input.muscleGroup,
+      muscles: input.muscles?.length ? input.muscles : undefined,
     }
     const next = this.snapshot.exercises.map((exercise) =>
       exercise.id === id ? nextExercise : exercise,

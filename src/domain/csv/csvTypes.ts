@@ -11,6 +11,9 @@ export const CSV_HEADER = [
   'created_at',
 ] as const
 
+/** Optional on import, so files exported before it existed still load. */
+export const CSV_MUSCLES_COLUMN = 'muscles'
+
 export interface CsvRowError {
   row: number
   message: string

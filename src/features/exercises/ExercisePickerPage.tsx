@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isCustomExercise } from '../../data/seed'
-import { MUSCLE_GROUPS, type MuscleGroup } from '../../data/types'
+import { MUSCLE_GROUPS, type Muscle, type MuscleGroup } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
 import { BackButton } from '../../shared/components/BackButton'
 import { muscleGroupLabel } from '../../shared/lib/format'
+import { ExerciseThumb } from './ExerciseThumb'
+import { MusclePicker } from './MusclePicker'
 
 export function ExercisePickerPage() {
   const gym = useGym()
@@ -13,6 +15,7 @@ export function ExercisePickerPage() {
   const [group, setGroup] = useState<MuscleGroup | 'all'>('all')
   const [customName, setCustomName] = useState('')
   const [customGroup, setCustomGroup] = useState<MuscleGroup>('chest')
+  const [customMuscles, setCustomMuscles] = useState<Muscle[]>([])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -22,8 +25,19 @@ export function ExercisePickerPage() {
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [gym.exercises, group, query])
 
+  function changeCustomGroup(next: MuscleGroup) {
+    if (next === customGroup) return
+    setCustomGroup(next)
+    setCustomMuscles([])
+  }
+
+  function selectGroup(next: MuscleGroup) {
+    setGroup(next)
+    changeCustomGroup(next)
+  }
+
   function addCustom() {
-    const result = gym.addExercise(customName, customGroup)
+    const result = gym.addExercise(customName, customGroup, customMuscles)
     if (result.ok) {
       setCustomName('')
       navigate(`/log/${result.value.id}`)
@@ -51,7 +65,7 @@ export function ExercisePickerPage() {
           <FilterChip
             key={item}
             active={group === item}
-            onClick={() => setGroup(item)}
+            onClick={() => selectGroup(item)}
             label={muscleGroupLabel(item)}
           />
         ))}
@@ -61,8 +75,9 @@ export function ExercisePickerPage() {
         {filtered.map((exercise) => (
           <li
             key={exercise.id}
-            className="flex min-h-14 items-center gap-2 rounded-2xl bg-zinc-900 px-4"
+            className="exercise-row flex items-center gap-3 rounded-2xl bg-zinc-900 py-2 pr-4 pl-2"
           >
+            <ExerciseThumb exercise={exercise} showInfo={false} />
             <Link
               to={`/log/${exercise.id}`}
               className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3"
@@ -95,7 +110,7 @@ export function ExercisePickerPage() {
         />
         <select
           value={customGroup}
-          onChange={(event) => setCustomGroup(event.target.value as MuscleGroup)}
+          onChange={(event) => changeCustomGroup(event.target.value as MuscleGroup)}
           className="mt-3 h-12 w-full rounded-2xl bg-zinc-950 px-4 outline-none ring-1 ring-zinc-700"
           style={{ fontSize: 16 }}
         >
@@ -105,6 +120,7 @@ export function ExercisePickerPage() {
             </option>
           ))}
         </select>
+        <MusclePicker group={customGroup} selected={customMuscles} onChange={setCustomMuscles} />
         <button
           type="button"
           onClick={addCustom}

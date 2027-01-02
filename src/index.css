@@ -93,6 +93,29 @@ label.pressable:active {
   }
 }
 
+/* The image holds two frames side by side; each shows for half of the loop. */
+.exercise-frames {
+  animation: exercise-frames 2s steps(1) infinite;
+}
+
+@keyframes exercise-frames {
+  50% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-frames {
+    animation: none;
+  }
+}
+
+/* Skips rendering and animating list rows that are off-screen. */
+.exercise-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
 .tab-bar-clearance {
   padding-bottom: var(--tab-bar-clearance);
 }

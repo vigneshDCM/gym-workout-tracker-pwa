@@ -38,7 +38,7 @@ describe('CSV round-trip', () => {
   it('exports and reimports sets, including commas and quotes in names', () => {
     const csv = exportSetsToCsv(exercises, sets)
     expect(csv.split('\n')[0]).toBe(
-      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at',
+      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at,muscles',
     )
 
     const parsed = parseGymCsv(csv, [])
@@ -79,5 +79,22 @@ describe('CSV round-trip', () => {
       sets,
     )
     expect(csv).toContain("'=Hack")
+  })
+
+  it('keeps picked muscles, and rejects unknown ones', () => {
+    const csv = exportSetsToCsv([{ ...exercises[0]!, muscles: ['upper-chest', 'triceps'] }], sets)
+    const parsed = parseGymCsv(csv, [])
+    expect(parsed.ok && parsed.preview.exercises[0]?.muscles).toEqual(['upper-chest', 'triceps'])
+    expect(parseGymCsv(csv.replaceAll('triceps', 'wings'), []).ok).toBe(false)
+  })
+
+  it('imports files exported before the muscles column existed', () => {
+    const csv = [
+      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at',
+      'set-1,2026-12-28,Hip Thrust,legs,1,5,100,2026-12-28T10:00:00.000Z',
+    ].join('\n')
+    const parsed = parseGymCsv(csv, [])
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) expect(parsed.preview.exercises[0]?.muscles).toBeUndefined()
   })
 })

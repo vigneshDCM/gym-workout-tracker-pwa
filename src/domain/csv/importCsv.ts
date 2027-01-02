@@ -1,8 +1,14 @@
 import Papa from 'papaparse'
-import { isMuscleGroup } from '../../data/validate'
+import { isMuscle, isMuscleGroup } from '../../data/validate'
 import type { Exercise, MuscleGroup } from '../../data/types'
 import { isValidLocalDate } from '../dates'
-import { CSV_HEADER, type CsvParseResult, type CsvRowError, type ParsedCsvSet } from './csvTypes'
+import {
+  CSV_HEADER,
+  CSV_MUSCLES_COLUMN,
+  type CsvParseResult,
+  type CsvRowError,
+  type ParsedCsvSet,
+} from './csvTypes'
 import { unsanitizeCsvCell } from './sanitizeCsv'
 
 function cell(row: Record<string, string>, key: string): string {
@@ -63,6 +69,12 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     const date = cell(row, 'date')
     const exerciseName = cell(row, 'exercise')
     const muscleRaw = cell(row, 'muscle_group').toLowerCase()
+    const musclesRaw = cell(row, CSV_MUSCLES_COLUMN)
+      .toLowerCase()
+      .split(';')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    const muscles = musclesRaw.filter(isMuscle)
     const setNumber = parsePositiveInt(cell(row, 'set_number'))
     const reps = parsePositiveInt(cell(row, 'reps'))
     const weightKg = parseWeight(cell(row, 'weight_kg'))
@@ -79,6 +91,9 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
     if (!exerciseName) errors.push({ row: rowNumber, message: 'exercise is required' })
     if (!isMuscleGroup(muscleRaw)) {
       errors.push({ row: rowNumber, message: 'muscle_group is invalid' })
+    }
+    if (muscles.length !== musclesRaw.length) {
+      errors.push({ row: rowNumber, message: 'muscles is invalid' })
     }
     if (setNumber === null) {
       errors.push({ row: rowNumber, message: 'set_number must be a whole number of at least 1' })
@@ -114,6 +129,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
         id: `import-${exerciseName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${createdExercises.length + 1}`,
         name: exerciseName,
         muscleGroup,
+        ...(muscles.length > 0 ? { muscles } : {}),
         createdAt,
       }
       exercisesByName.set(exerciseName.toLowerCase(), exercise)

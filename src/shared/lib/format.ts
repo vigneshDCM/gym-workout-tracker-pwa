@@ -11,6 +11,10 @@ export function muscleGroupLabel(group: string): string {
   return group.charAt(0).toUpperCase() + group.slice(1)
 }
 
+export function muscleLabel(muscle: string): string {
+  return muscleGroupLabel(muscle.replace('-', ' '))
+}
+
 export function clampWeight(value: number): number {
   if (!Number.isFinite(value) || value < 0) return 0
   return Math.round(value * 100) / 100

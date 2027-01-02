@@ -1,0 +1,16 @@
+Exercise illustrations (*.webp in this folder)
+
+Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Sources
+- Everkinetic, original drawings: https://github.com/everkinetic/data
+- Bryl Lim / Workout Guide, added exercises and frames: https://github.com/bryllim/workout-guide
+
+Taken directly from Everkinetic: ab-wheel-rollout, decline-crunch, dumbbell-pullover,
+incline-dumbbell-fly, machine-bicep-curl, smith-machine-incline-press, zottman-curl.
+All others come from Workout Guide.
+
+Changes: two frames per exercise were kept, recoloured white on a transparent background,
+cropped, and joined side by side into one WebP file. Some drawings are reused for a similar
+exercise. The modified files are shared under the same licence.

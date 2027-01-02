@@ -3,6 +3,7 @@ import { formatDisplayDate, localDateString } from '../../domain/dates'
 import { todaySetsForExercise } from '../../domain/lastSession'
 import { useGym } from '../../shared/hooks/gymContext'
 import { formatWeight } from '../../shared/lib/format'
+import { ExerciseThumb } from '../exercises/ExerciseThumb'
 
 export function TodayPage() {
   const { exercises, sets } = useGym()
@@ -32,8 +33,9 @@ export function TodayPage() {
       ) : (
         <ul className="mt-4 space-y-3">
           {logged.map(({ exercise, sets: exerciseSets }) => (
-            <li key={exercise.id}>
-              <Link to={`/log/${exercise.id}`} className="block rounded-3xl bg-zinc-900 p-4">
+            <li key={exercise.id} className="flex items-start gap-3 rounded-3xl bg-zinc-900 p-4">
+              <ExerciseThumb exercise={exercise} />
+              <Link to={`/log/${exercise.id}`} className="block min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-medium">{exercise.name}</p>
                   <p className="text-sm capitalize text-zinc-400">{exercise.muscleGroup}</p>

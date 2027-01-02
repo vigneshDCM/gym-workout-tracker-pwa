@@ -13,6 +13,7 @@ import type { WorkoutSet } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
 import { clampReps, clampWeight, formatWeight, formatWeightInput } from '../../shared/lib/format'
 import { BackButton } from '../../shared/components/BackButton'
+import { ExerciseThumb } from '../exercises/ExerciseThumb'
 import { SetStepper } from './SetStepper'
 
 interface DraftSet {
@@ -163,7 +164,8 @@ export function LogSetsPage() {
     <div className="flex min-h-full flex-col pb-8">
       <header className="flex items-center gap-2 px-3 pt-3">
         <BackButton onClick={() => navigate(-1)} />
-        <div className="min-w-0 flex-1">
+        <ExerciseThumb exercise={exercise} />
+        <div className="min-w-0 flex-1 pl-1">
           <h1 className="truncate text-xl font-semibold">{exercise.name}</h1>
           <p className="text-sm capitalize text-zinc-400">{exercise.muscleGroup}</p>
         </div>

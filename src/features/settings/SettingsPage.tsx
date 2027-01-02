@@ -166,6 +166,8 @@ export function SettingsPage() {
       </section>
 
       {status ? <p className="mt-4 text-sm text-lime-300">{status}</p> : null}
+
+      <p className="mt-6 text-center text-xs text-zinc-500">Gym Tracker v{__APP_VERSION__}</p>
     </div>
   )
 }

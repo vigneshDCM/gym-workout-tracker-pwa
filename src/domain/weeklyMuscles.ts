@@ -1,4 +1,5 @@
-import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type WorkoutSet } from '../data/types'
+import { targetMuscles } from '../data/seed'
+import type { Exercise, Muscle, WorkoutSet } from '../data/types'
 import { localDateString, parseLocalDate } from './dates'
 
 export interface WeekRange {
@@ -15,20 +16,19 @@ export function weekRange(date: string): WeekRange {
   return { start: localDateString(start), end: localDateString(end) }
 }
 
+/** Sets per muscle in the week. A set counts once for each muscle its exercise targets. */
 export function weeklySetCounts(
   exercises: Exercise[],
   sets: WorkoutSet[],
   week: WeekRange,
-): Record<MuscleGroup, number> {
-  const groupById = new Map(exercises.map((exercise) => [exercise.id, exercise.muscleGroup]))
-  const counts = Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0])) as Record<
-    MuscleGroup,
-    number
-  >
+): Map<Muscle, number> {
+  const musclesById = new Map(exercises.map((exercise) => [exercise.id, targetMuscles(exercise)]))
+  const counts = new Map<Muscle, number>()
   for (const set of sets) {
     if (set.date < week.start || set.date > week.end) continue
-    const group = groupById.get(set.exerciseId)
-    if (group) counts[group] += 1
+    for (const muscle of musclesById.get(set.exerciseId) ?? []) {
+      counts.set(muscle, (counts.get(muscle) ?? 0) + 1)
+    }
   }
   return counts
 }

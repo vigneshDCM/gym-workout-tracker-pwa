@@ -1,6 +1,6 @@
 import Papa from 'papaparse'
 import type { Exercise, WorkoutSet } from '../../data/types'
-import { CSV_HEADER } from './csvTypes'
+import { CSV_HEADER, CSV_MUSCLES_COLUMN } from './csvTypes'
 import { sanitizeCsvCell } from './sanitizeCsv'
 
 export function exportSetsToCsv(exercises: Exercise[], sets: WorkoutSet[]): string {
@@ -18,12 +18,13 @@ export function exportSetsToCsv(exercises: Exercise[], sets: WorkoutSet[]): stri
         reps: String(set.reps),
         weight_kg: String(set.weightKg),
         created_at: set.createdAt,
+        [CSV_MUSCLES_COLUMN]: exercise?.muscles?.join(';') ?? '',
       }
     })
 
   return Papa.unparse(
     {
-      fields: [...CSV_HEADER],
+      fields: [...CSV_HEADER, CSV_MUSCLES_COLUMN],
       data: rows,
     },
     { newline: '\n' },

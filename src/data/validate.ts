@@ -1,8 +1,20 @@
 import { isValidLocalDate } from '../domain/dates'
-import { MUSCLE_GROUPS, type Exercise, type GymMeta, type MuscleGroup, type WorkoutSet } from './types'
+import {
+  MUSCLE_GROUPS,
+  MUSCLES,
+  type Exercise,
+  type GymMeta,
+  type Muscle,
+  type MuscleGroup,
+  type WorkoutSet,
+} from './types'
 
 export function isMuscleGroup(value: unknown): value is MuscleGroup {
   return typeof value === 'string' && (MUSCLE_GROUPS as readonly string[]).includes(value)
+}
+
+export function isMuscle(value: unknown): value is Muscle {
+  return typeof value === 'string' && (MUSCLES as readonly string[]).includes(value)
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -20,6 +32,8 @@ export function isExercise(value: unknown): value is Exercise {
     isNonEmptyString(item.id) &&
     isNonEmptyString(item.name) &&
     isMuscleGroup(item.muscleGroup) &&
+    (item.muscles === undefined ||
+      (Array.isArray(item.muscles) && item.muscles.length > 0 && item.muscles.every(isMuscle))) &&
     isIsoTimestamp(item.createdAt)
   )
 }

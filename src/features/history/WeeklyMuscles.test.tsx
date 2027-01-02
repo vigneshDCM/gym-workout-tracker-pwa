@@ -5,12 +5,12 @@ import { WeeklyMuscles } from './WeeklyMuscles'
 it('fills only the muscles trained in the selected week', () => {
   const props = {
     exercises: [
-      { id: 'bench', name: 'Bench', muscleGroup: 'chest' as const, createdAt: '' },
+      { id: 'seed-incline-bench-press', name: 'Bench', muscleGroup: 'chest' as const, createdAt: '' },
     ],
     sets: [
       {
         id: 's1',
-        exerciseId: 'bench',
+        exerciseId: 'seed-incline-bench-press',
         date: '2026-12-29',
         setNumber: 1,
         reps: 8,
@@ -28,8 +28,8 @@ it('fills only the muscles trained in the selected week', () => {
       ),
     )
 
-  expect(filled()).toEqual(new Set(['chest']))
-  expect(screen.getByRole('img', { name: /targeted muscles: chest/ })).toBeInTheDocument()
+  expect(filled()).toEqual(new Set(['upper-chest']))
+  expect(screen.getByRole('img', { name: /targeted muscles: Upper chest/ })).toBeInTheDocument()
 
   rerender(<WeeklyMuscles {...props} selectedDate="2026-12-20" />)
   expect(filled().size).toBe(0)
