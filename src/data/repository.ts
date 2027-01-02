@@ -1,3 +1,5 @@
+import { isValidLocalDate, localDateString } from '../domain/dates'
+import { goalProblem, latestWeight } from '../domain/bodyWeight'
 import { createId } from '../shared/lib/ids'
 import { STORAGE_KEYS } from './keys'
 import { isCustomExercise, missingSeedExercises, moveTargets, seedExercises } from './seed'
@@ -9,6 +11,7 @@ import {
   type KeyValueStore,
 } from './storage'
 import type {
+  BodyData,
   Exercise,
   GymMeta,
   Muscle,
@@ -18,11 +21,17 @@ import type {
   Result,
   StorageError,
   Stretch,
+  WeightEntry,
+  WeightGoal,
   WorkoutSet,
 } from './types'
 import {
   defaultMeta,
+  emptyBody,
   isActivityMinutes,
+  isBodyData,
+  isBodyFatPct,
+  isBodyWeight,
   isDistanceKm,
   isExerciseList,
   isGymMeta,
@@ -35,6 +44,7 @@ export interface GymSnapshot {
   exercises: Exercise[]
   sets: WorkoutSet[]
   activities: RestActivity[]
+  body: BodyData
   meta: GymMeta
   loadError: StorageError | null
 }
@@ -60,6 +70,14 @@ export interface ActivityInput {
   distanceKm?: number | undefined
   stretches?: Stretch[] | undefined
 }
+
+export interface WeightInput {
+  date: string
+  weightKg: number
+  bodyFatPct?: number | undefined
+}
+
+export type WeightGoalInput = Omit<WeightGoal, 'startKg' | 'startDate'>
 
 export interface SetPatch {
   reps?: number
@@ -118,6 +136,7 @@ export class GymRepository {
       exercises: [],
       sets: [],
       activities: [],
+      body: emptyBody(),
       meta: defaultMeta(),
       loadError: this.store
         ? null
@@ -139,12 +158,14 @@ export class GymRepository {
     const exercisesRead = this.readExercises()
     const setsRead = this.readSets()
     const activitiesRead = this.readActivities()
+    const bodyRead = this.readBody()
     const metaRead = this.readMeta()
 
     const firstError =
       (!exercisesRead.ok && exercisesRead.error) ||
       (!setsRead.ok && setsRead.error) ||
       (!activitiesRead.ok && activitiesRead.error) ||
+      (!bodyRead.ok && bodyRead.error) ||
       (!metaRead.ok && metaRead.error) ||
       null
 
@@ -154,19 +175,27 @@ export class GymRepository {
         exercises: exercisesRead.ok ? exercisesRead.value : [],
         sets: setsRead.ok ? setsRead.value : [],
         activities: activitiesRead.ok ? activitiesRead.value : [],
+        body: bodyRead.ok ? bodyRead.value : emptyBody(),
         meta: metaRead.ok ? metaRead.value : defaultMeta(),
         loadError: firstError,
       }
       return this.snapshot
     }
 
-    if (!exercisesRead.ok || !setsRead.ok || !activitiesRead.ok || !metaRead.ok) {
+    if (
+      !exercisesRead.ok ||
+      !setsRead.ok ||
+      !activitiesRead.ok ||
+      !bodyRead.ok ||
+      !metaRead.ok
+    ) {
       return this.snapshot
     }
 
     let exercises = exercisesRead.value
     let sets = setsRead.value
     const activities = activitiesRead.value
+    const body = bodyRead.value
     let meta = metaRead.value
     this.writesBlocked = false
 
@@ -178,6 +207,7 @@ export class GymRepository {
           exercises,
           sets,
           activities,
+          body,
           meta,
           loadError: write.error,
         }
@@ -196,7 +226,7 @@ export class GymRepository {
     if (setsRead.missing) {
       const write = this.persistSets([])
       if (!write.ok) {
-        this.snapshot = { exercises, sets: [], activities, meta, loadError: write.error }
+        this.snapshot = { exercises, sets: [], activities, body, meta, loadError: write.error }
         return this.snapshot
       }
       sets = []
@@ -206,12 +236,12 @@ export class GymRepository {
       meta = { ...meta, seeded: true }
       const write = this.persistMeta(meta)
       if (!write.ok) {
-        this.snapshot = { exercises, sets, activities, meta, loadError: write.error }
+        this.snapshot = { exercises, sets, activities, body, meta, loadError: write.error }
         return this.snapshot
       }
     }
 
-    this.snapshot = { exercises, sets, activities, meta, loadError: null }
+    this.snapshot = { exercises, sets, activities, body, meta, loadError: null }
     return this.snapshot
   }
 
@@ -429,6 +459,68 @@ export class GymRepository {
     return { ok: true, value: activity }
   }
 
+  /** Saves a weigh-in. Each date holds one, so an entry already on that date is replaced. */
+  saveWeight(input: WeightInput, id?: string): Result<WeightEntry> {
+    const { weights, goal } = this.snapshot.body
+    const current = weights.find((item) => item.id === id)
+    if (id && !current) return { ok: false, error: validation('Weight entry not found.') }
+    if (!isValidLocalDate(input.date) || input.date > localDateString()) {
+      return { ok: false, error: validation('Choose today or an earlier date.') }
+    }
+    if (!isBodyWeight(input.weightKg)) {
+      return { ok: false, error: validation('Weight must be from 20 to 400 kg.') }
+    }
+    if (input.bodyFatPct !== undefined && !isBodyFatPct(input.bodyFatPct)) {
+      return { ok: false, error: validation('Body fat must be from 3 to 70%, or left empty.') }
+    }
+
+    const entry: WeightEntry = {
+      id: current?.id ?? createId(),
+      date: input.date,
+      weightKg: input.weightKg,
+      bodyFatPct: input.bodyFatPct,
+      createdAt: current?.createdAt ?? new Date().toISOString(),
+    }
+    const others = weights.filter((item) => item.id !== entry.id && item.date !== entry.date)
+    return this.saveBody({ weights: [...others, entry], goal }, entry)
+  }
+
+  deleteWeight(id: string): Result<WeightEntry> {
+    const { weights, goal } = this.snapshot.body
+    const current = weights.find((item) => item.id === id)
+    if (!current) return { ok: false, error: validation('Weight entry not found.') }
+    return this.saveBody({ weights: weights.filter((item) => item.id !== id), goal }, current)
+  }
+
+  /** Progress restarts from the latest weight only when the goal weight changes. */
+  saveWeightGoal(input: WeightGoalInput): Result<WeightGoal> {
+    const { weights, goal: previous } = this.snapshot.body
+    const latest = latestWeight(weights)
+    if (!latest) return { ok: false, error: validation('Log your weight first.') }
+
+    const start =
+      previous?.goalKg === input.goalKg
+        ? { startKg: previous.startKg, startDate: previous.startDate }
+        : { startKg: latest.weightKg, startDate: localDateString() }
+    const goal: WeightGoal = { ...input, ...start }
+    const problem = goalProblem(goal, localDateString())
+    if (problem) return { ok: false, error: validation(problem) }
+    return this.saveBody({ weights, goal }, goal)
+  }
+
+  removeWeightGoal(): Result<null> {
+    return this.saveBody({ ...this.snapshot.body, goal: null }, null)
+  }
+
+  private saveBody<T>(body: BodyData, value: T): Result<T> {
+    const blocked = this.ensureWritable()
+    if (blocked) return blocked
+    const write = this.persistBody(body)
+    if (!write.ok) return write
+    this.snapshot = { ...this.snapshot, body, loadError: null }
+    return { ok: true, value }
+  }
+
   replaceAll(exercises: Exercise[], sets: WorkoutSet[]): Result<GymSnapshot> {
     const blocked = this.ensureWritable()
     if (blocked) return blocked
@@ -456,17 +548,19 @@ export class GymRepository {
     exercises: Exercise[],
     sets: WorkoutSet[],
     activities: RestActivity[] | null = null,
+    body: BodyData | null = null,
   ): Result<GymSnapshot> {
-    return this.applyImport('merge', exercises, sets, activities)
+    return this.applyImport('merge', exercises, sets, activities, body)
   }
 
-  /** Null activities means the file predates them, so the saved ones are kept. */
+  /** Null activities or body means the file predates them, so the saved ones are kept. */
   replaceImport(
     exercises: Exercise[],
     sets: WorkoutSet[],
     activities: RestActivity[] | null = null,
+    body: BodyData | null = null,
   ): Result<GymSnapshot> {
-    return this.applyImport('replace', exercises, sets, activities)
+    return this.applyImport('replace', exercises, sets, activities, body)
   }
 
   private applyImport(
@@ -474,13 +568,15 @@ export class GymRepository {
     exercises: Exercise[],
     sets: WorkoutSet[],
     activities: RestActivity[] | null,
+    body: BodyData | null,
   ): Result<GymSnapshot> {
     const blocked = this.ensureWritable()
     if (blocked) return blocked
     if (
       !isExerciseList(exercises) ||
       !isWorkoutSetList(sets) ||
-      (activities !== null && !isRestActivityList(activities))
+      (activities !== null && !isRestActivityList(activities)) ||
+      (body !== null && !isBodyData(body))
     ) {
       return { ok: false, error: validation('Imported data is invalid.') }
     }
@@ -508,7 +604,7 @@ export class GymRepository {
     }))
 
     if (mode === 'replace') {
-      return this.replaceWithActivities(nextExercises, remappedSets, activities)
+      return this.replaceEverything(nextExercises, remappedSets, activities, body)
     }
 
     const existingSetIds = new Set(this.snapshot.sets.map((item) => item.id))
@@ -521,10 +617,42 @@ export class GymRepository {
 
     const existingActivityIds = new Set(this.snapshot.activities.map((item) => item.id))
     const newActivities = (activities ?? []).filter((item) => !existingActivityIds.has(item.id))
-    return this.replaceWithActivities(nextExercises, nextSets, [
-      ...this.snapshot.activities,
-      ...newActivities,
-    ])
+    return this.replaceEverything(
+      nextExercises,
+      nextSets,
+      [...this.snapshot.activities, ...newActivities],
+      body && this.mergeBody(body),
+    )
+  }
+
+  /** Saved weigh-ins and a saved goal win over imported ones. */
+  private mergeBody(incoming: BodyData): BodyData {
+    const { weights, goal } = this.snapshot.body
+    const ids = new Set(weights.map((item) => item.id))
+    const dates = new Set(weights.map((item) => item.date))
+    const added = incoming.weights.filter((item) => !ids.has(item.id) && !dates.has(item.date))
+    return { weights: [...weights, ...added], goal: goal ?? incoming.goal }
+  }
+
+  /** Saves everything or nothing: body data is put back if the rest cannot be saved. */
+  private replaceEverything(
+    exercises: Exercise[],
+    sets: WorkoutSet[],
+    activities: RestActivity[] | null,
+    body: BodyData | null,
+  ): Result<GymSnapshot> {
+    if (body === null) return this.replaceWithActivities(exercises, sets, activities)
+
+    const previous = this.snapshot.body
+    const write = this.persistBody(body)
+    if (!write.ok) return write
+    const replaced = this.replaceWithActivities(exercises, sets, activities)
+    if (!replaced.ok) {
+      this.persistBody(previous)
+      return replaced
+    }
+    this.snapshot = { ...this.snapshot, body }
+    return { ok: true, value: this.snapshot }
   }
 
   /** Saves everything or nothing: activities are put back if the sets cannot be saved. */
@@ -622,6 +750,15 @@ export class GymRepository {
     return this.readList(STORAGE_KEYS.activities, isRestActivityList)
   }
 
+  private readBody(): Result<BodyData> {
+    const read = this.readList<BodyData | never[]>(
+      STORAGE_KEYS.body,
+      (value): value is BodyData => isBodyData(value),
+    )
+    if (!read.ok) return read
+    return { ok: true, value: Array.isArray(read.value) ? emptyBody() : read.value }
+  }
+
   private readMeta(): Result<GymMeta> & { missing?: boolean } {
     if (!this.store) {
       return { ok: false, error: { kind: 'unavailable', message: 'Local storage is unavailable.' } }
@@ -663,6 +800,10 @@ export class GymRepository {
 
   private persistActivities(activities: RestActivity[]): Result<void> {
     return this.persist(STORAGE_KEYS.activities, activities)
+  }
+
+  private persistBody(body: BodyData): Result<void> {
+    return this.persist(STORAGE_KEYS.body, body)
   }
 
   private persistMeta(meta: GymMeta): Result<void> {

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { attendedDates } from '../../domain/attendance'
 import { formatDisplayDate, localDateString } from '../../domain/dates'
 import { activitiesOnDate } from '../../domain/restActivities'
 import { useGym } from '../../shared/hooks/gymContext'
+import { usePageState, useScrollMemory } from '../../shared/hooks/pageMemory'
 import { formatWeight } from '../../shared/lib/format'
 import { RestActivityList } from '../rest/RestActivityList'
 import { AttendanceCalendar } from './AttendanceCalendar'
@@ -13,7 +14,8 @@ import { WeeklyMuscles } from './WeeklyMuscles'
 export function HistoryPage() {
   const { exercises, sets, activities } = useGym()
   const today = localDateString()
-  const [selectedDate, setSelectedDate] = useState(today)
+  const [selectedDate, setSelectedDate] = usePageState('selected-date', today)
+  const chips = useScrollMemory<HTMLDivElement>('exercise-scroll', 'scrollLeft')
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
   const attended = useMemo(() => attendedDates(sets), [sets])
 
@@ -61,7 +63,7 @@ export function HistoryPage() {
       {usedExercises.length > 0 ? (
         <section className="mt-4">
           <h2 className="mb-2 text-sm text-zinc-400">By exercise</h2>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div {...chips} className="flex gap-2 overflow-x-auto pb-1">
             {usedExercises.map((exercise) => (
               <Link
                 key={exercise.id}

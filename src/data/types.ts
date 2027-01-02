@@ -78,6 +78,40 @@ export interface RestActivity {
   createdAt: string
 }
 
+/** One weigh-in. There is at most one per date. */
+export interface WeightEntry {
+  id: string
+  date: string
+  weightKg: number
+  /** Measured by the user, for example on a smart scale. */
+  bodyFatPct?: number | undefined
+  createdAt: string
+}
+
+export const SEXES = ['male', 'female'] as const
+
+export type Sex = (typeof SEXES)[number]
+
+export const PACES = ['easy', 'steady', 'fast'] as const
+
+export type Pace = (typeof PACES)[number]
+
+export interface WeightGoal {
+  goalKg: number
+  /** Weight and date when this goal was set. Progress is measured from here. */
+  startKg: number
+  startDate: string
+  sex: Sex
+  birthYear: number
+  heightCm: number
+  pace: Pace
+}
+
+export interface BodyData {
+  weights: WeightEntry[]
+  goal: WeightGoal | null
+}
+
 export interface GymMeta {
   lastExportAt: string | null
   seeded: boolean

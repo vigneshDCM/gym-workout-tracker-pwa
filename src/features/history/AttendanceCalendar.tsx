@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   attendanceStats,
   formatMonthTitle,
   monthGrid,
   shiftMonth,
 } from '../../domain/attendance'
+import { usePageState } from '../../shared/hooks/pageMemory'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
@@ -24,8 +25,8 @@ export function AttendanceCalendar({
   selectedDate,
   onSelectDate,
 }: AttendanceCalendarProps) {
-  const [year, setYear] = useState(() => Number(today.slice(0, 4)))
-  const [monthIndex, setMonthIndex] = useState(() => Number(today.slice(5, 7)) - 1)
+  const [year, setYear] = usePageState('year', () => Number(today.slice(0, 4)))
+  const [monthIndex, setMonthIndex] = usePageState('month', () => Number(today.slice(5, 7)) - 1)
   const attendedSet = useMemo(() => new Set(attended), [attended])
   const restSet = useMemo(() => new Set(restDates), [restDates])
   const cells = useMemo(() => monthGrid(year, monthIndex), [year, monthIndex])

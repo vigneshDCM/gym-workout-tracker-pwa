@@ -32,6 +32,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
       exercises: snapshot.exercises,
       sets: snapshot.sets,
       activities: snapshot.activities,
+      body: snapshot.body,
       meta: snapshot.meta,
       loadError: snapshot.loadError,
       saveError,
@@ -49,10 +50,14 @@ export function GymProvider({ children }: { children: ReactNode }) {
       addActivity: (input) => capture(repo.addActivity(input)),
       updateActivity: (id, input) => capture(repo.updateActivity(id, input)),
       deleteActivity: (id) => capture(repo.deleteActivity(id)),
-      mergeImport: (exercises, sets, activities) =>
-        capture(repo.mergeImport(exercises, sets, activities)),
-      replaceImport: (exercises, sets, activities) =>
-        capture(repo.replaceImport(exercises, sets, activities)),
+      saveWeight: (input, id) => capture(repo.saveWeight(input, id)),
+      deleteWeight: (id) => capture(repo.deleteWeight(id)),
+      saveWeightGoal: (input) => capture(repo.saveWeightGoal(input)),
+      removeWeightGoal: () => capture(repo.removeWeightGoal()),
+      mergeImport: (exercises, sets, activities, body) =>
+        capture(repo.mergeImport(exercises, sets, activities, body)),
+      replaceImport: (exercises, sets, activities, body) =>
+        capture(repo.replaceImport(exercises, sets, activities, body)),
       markExported: () => capture(repo.markExported()),
       dismissInstallHint: () => capture(repo.dismissInstallHint()),
     }),

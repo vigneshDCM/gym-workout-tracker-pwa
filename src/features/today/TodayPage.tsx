@@ -5,10 +5,12 @@ import { activitiesOnDate } from '../../domain/restActivities'
 import { useGym } from '../../shared/hooks/gymContext'
 import { formatWeight } from '../../shared/lib/format'
 import { RestActivityList } from '../rest/RestActivityList'
+import { useWalkTimer } from '../rest/walkTimerStore'
 import { ExerciseThumb } from '../exercises/ExerciseThumb'
 
 export function TodayPage() {
   const { exercises, sets, activities } = useGym()
+  const walkTimer = useWalkTimer()
   const today = localDateString()
   const logged = exercises
     .map((exercise) => ({
@@ -36,7 +38,7 @@ export function TodayPage() {
             to="/rest/walk"
             className="flex h-12 items-center justify-center rounded-2xl bg-zinc-800 font-medium text-sky-300"
           >
-            Log walk
+            {walkTimer ? 'Continue walk' : 'Log walk'}
           </Link>
           <Link
             to="/rest/stretch"

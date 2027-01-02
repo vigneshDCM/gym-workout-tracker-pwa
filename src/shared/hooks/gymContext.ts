@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
-import type { ActivityInput } from '../../data/repository'
+import type { ActivityInput, WeightGoalInput, WeightInput } from '../../data/repository'
 import type {
+  BodyData,
   Exercise,
   GymMeta,
   Muscle,
@@ -8,6 +9,8 @@ import type {
   RestActivity,
   Result,
   StorageError,
+  WeightEntry,
+  WeightGoal,
   WorkoutSet,
 } from '../../data/types'
 
@@ -15,6 +18,7 @@ export interface GymContextValue {
   exercises: Exercise[]
   sets: WorkoutSet[]
   activities: RestActivity[]
+  body: BodyData
   meta: GymMeta
   loadError: StorageError | null
   saveError: string | null
@@ -41,15 +45,22 @@ export interface GymContextValue {
   addActivity: (input: ActivityInput) => Result<RestActivity>
   updateActivity: (id: string, input: ActivityInput) => Result<RestActivity>
   deleteActivity: (id: string) => Result<RestActivity>
+  /** Pass an id to edit that entry. */
+  saveWeight: (input: WeightInput, id?: string) => Result<WeightEntry>
+  deleteWeight: (id: string) => Result<WeightEntry>
+  saveWeightGoal: (input: WeightGoalInput) => Result<WeightGoal>
+  removeWeightGoal: () => Result<null>
   mergeImport: (
     exercises: Exercise[],
     sets: WorkoutSet[],
     activities: RestActivity[] | null,
+    body: BodyData | null,
   ) => Result<unknown>
   replaceImport: (
     exercises: Exercise[],
     sets: WorkoutSet[],
     activities: RestActivity[] | null,
+    body: BodyData | null,
   ) => Result<unknown>
   markExported: () => Result<GymMeta>
   dismissInstallHint: () => Result<GymMeta>

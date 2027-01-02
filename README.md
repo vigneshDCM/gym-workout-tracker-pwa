@@ -67,7 +67,9 @@ If you are not already in standalone mode, the app shows a dismissible hint: Sha
 - **Exercise details**: every built-in exercise has a looping drawing. Tap it to see the movement larger, with steps and the muscles worked. Drawings are stored with the app, so they work offline.
 - **Log sets**: previous bests, last session, large +/− controls, save, edit, delete with undo.
 - **Rest day**: log a walk (minutes, optional distance) or stretching (minutes, which stretches) from Today. These do not count as gym attendance or sets.
+- **Walk stopwatch**: on **Log walk**, tap **Start**, then **Stop** to fill in the minutes, or **Stop and save**. It keeps counting when the app is minimized or killed. While it runs, a notification shows the start time and the minutes walked when the app was last left; tap it to return. Web apps cannot show a ticking clock in a notification. On iPhone this needs iOS 16.4 or later, the app on the Home Screen, and notifications allowed.
 - **History**: workouts by date, plus a per-exercise view. Days with a walk or stretching get a blue dot, and weekly totals are shown. A front and back body diagram fills the muscle groups trained in the week (Monday to Sunday) of the selected day.
+- **Weight**: log body weight (and body fat %, if measured), then set a goal weight. The app shows a goal date, a chart and a week-by-week plan with weight, body fat % and fat lost. See **How the weight plan is worked out**.
 - **Settings**: export/import CSV. Export uses the iOS share sheet when the browser supports sharing files, so you can save to Files. The app version is shown at the bottom; it comes from `version` in `package.json`.
 
 Backup file name: `gym-backup-YYYY-MM-DD.csv`.
@@ -77,9 +79,20 @@ Storage keys:
 - `gym.v1.exercises`
 - `gym.v1.sets`
 - `gym.v1.activities` (walks and stretching)
+- `gym.v1.body` (body weights and the weight goal)
+- `gym.v1.walkTimer` (the walk being timed; not in the CSV)
 - `gym.v1.meta` (last export date and install-hint flag)
 
 If a save fails (quota or corrupted data), the app keeps existing data and shows an error.
+
+## How the weight plan is worked out
+
+The maths is in `src/domain/bodyWeight.ts`. All body fat figures are estimates, not medical advice.
+
+- **Pace**: each week changes by a share of current body weight, so loss slows as the user gets lighter. Easy is 0.25%, Steady 0.5%, Fast 0.75%, never more than 0.9 kg a week. Goals to gain use half of that.
+- **Forecast**: starts today from the latest weigh-in, so it updates with every entry. After 2 weeks and 3 entries, the user's own recent rate and goal date are shown too.
+- **Body fat**: starts from the last measured value. Without one, it is estimated from BMI, age and sex (Deurenberg formula). About 75% of weight lost is counted as fat. Not shown for goals to gain.
+- **Limits**: adults only, and a goal to lose cannot go below a BMI of 18.5.
 
 ## Exercise content credits
 

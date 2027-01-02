@@ -24,3 +24,13 @@ export function clampReps(value: number): number {
   if (!Number.isFinite(value)) return 1
   return Math.max(1, Math.round(value))
 }
+
+export function formatKg(weightKg: number): string {
+  return `${weightKg.toFixed(1)} kg`
+}
+
+/** Some phone keyboards only offer a comma as the decimal mark. Empty text gives NaN. */
+export function parseDecimal(value: string): number {
+  const text = value.trim().replace(',', '.')
+  return text === '' ? Number.NaN : Number(text)
+}

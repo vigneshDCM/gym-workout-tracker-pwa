@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isCustomExercise } from '../../data/seed'
 import { MUSCLE_GROUPS, type Muscle, type MuscleGroup } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
+import { usePageState, useScrollMemory } from '../../shared/hooks/pageMemory'
 import { BackButton } from '../../shared/components/BackButton'
 import { muscleGroupLabel } from '../../shared/lib/format'
 import { ExerciseThumb } from './ExerciseThumb'
@@ -11,11 +12,12 @@ import { MusclePicker } from './MusclePicker'
 export function ExercisePickerPage() {
   const gym = useGym()
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-  const [group, setGroup] = useState<MuscleGroup | 'all'>('all')
-  const [customName, setCustomName] = useState('')
-  const [customGroup, setCustomGroup] = useState<MuscleGroup>('chest')
-  const [customMuscles, setCustomMuscles] = useState<Muscle[]>([])
+  const [query, setQuery] = usePageState('query', '')
+  const [group, setGroup] = usePageState<MuscleGroup | 'all'>('group', 'all')
+  const [customName, setCustomName] = usePageState('custom-name', '')
+  const [customGroup, setCustomGroup] = usePageState<MuscleGroup>('custom-group', 'chest')
+  const [customMuscles, setCustomMuscles] = usePageState<Muscle[]>('custom-muscles', [])
+  const chips = useScrollMemory<HTMLDivElement>('group-scroll', 'scrollLeft')
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -42,6 +44,7 @@ export function ExercisePickerPage() {
     const result = gym.addExercise(customName, customGroup, customMuscles)
     if (result.ok) {
       setCustomName('')
+      setCustomMuscles([])
       navigate(`/log/${result.value.id}`)
     }
   }
@@ -61,7 +64,7 @@ export function ExercisePickerPage() {
         style={{ fontSize: 16 }}
       />
 
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <div {...chips} className="mt-3 flex gap-2 overflow-x-auto pb-1">
         <FilterChip active={group === 'all'} onClick={() => setGroup('all')} label="All" />
         {MUSCLE_GROUPS.map((item) => (
           <FilterChip

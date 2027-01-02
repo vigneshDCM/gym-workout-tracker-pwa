@@ -25,7 +25,7 @@ export function SettingsPage() {
   }, [preview])
 
   async function onExport() {
-    const csv = exportSetsToCsv(gym.exercises, gym.sets, gym.activities)
+    const csv = exportSetsToCsv(gym.exercises, gym.sets, gym.activities, gym.body)
     try {
       await shareOrDownloadCsv(exportFilename(today), csv)
       const marked = gym.markExported()
@@ -53,11 +53,11 @@ export function SettingsPage() {
 
   function apply(mode: 'merge' | 'replace') {
     if (!preview) return
-    const payload = previewToImportPayload(preview)
+    const { exercises, sets, activities, body } = previewToImportPayload(preview)
     const result =
       mode === 'merge'
-        ? gym.mergeImport(payload.exercises, payload.sets, payload.activities)
-        : gym.replaceImport(payload.exercises, payload.sets, payload.activities)
+        ? gym.mergeImport(exercises, sets, activities, body)
+        : gym.replaceImport(exercises, sets, activities, body)
     if (result.ok) {
       setPreview(null)
       setConfirmReplace(false)
@@ -124,6 +124,10 @@ export function SettingsPage() {
               {preview.activities?.length
                 ? `, ${preview.activities.length} walking or stretching entries`
                 : ''}
+              {preview.body?.weights.length
+                ? `, ${preview.body.weights.length} body weights`
+                : ''}
+              {preview.body?.goal ? ', weight goal' : ''}
             </p>
             {previewExercises.length > 0 ? (
               <p className="text-sm text-zinc-400">New: {previewExercises.join(', ')}</p>
@@ -138,9 +142,7 @@ export function SettingsPage() {
             {confirmReplace ? (
               <div className="space-y-2 rounded-2xl border border-rose-400/40 p-3">
                 <p className="text-sm text-rose-100">
-                  {preview.activities === null
-                    ? 'Replace all sets with this file? Walking and stretching entries are kept. This cannot be undone.'
-                    : 'Replace all sets, walking and stretching entries with this file? This cannot be undone.'}
+                  {replaceWarning(preview)}
                 </p>
                 <button
                   type="button"
@@ -175,4 +177,15 @@ export function SettingsPage() {
       <p className="mt-6 text-center text-xs text-zinc-500">Gym Tracker v{__APP_VERSION__}</p>
     </div>
   )
+}
+
+/** A file from an older version holds less, and what it does not hold is kept. */
+function replaceWarning({ activities, body }: CsvPreview): string {
+  if (activities === null) {
+    return 'Replace all sets with this file? Walking, stretching and body weight entries are kept. This cannot be undone.'
+  }
+  if (body === null) {
+    return 'Replace all sets, walking and stretching entries with this file? Body weight entries are kept. This cannot be undone.'
+  }
+  return 'Replace all sets, walking, stretching, body weight entries and your weight goal with this file? This cannot be undone.'
 }

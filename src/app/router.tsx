@@ -9,6 +9,9 @@ import { LogSetsPage } from '../features/log/LogSetsPage'
 import { RestActivityPage } from '../features/rest/RestActivityPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { TodayPage } from '../features/today/TodayPage'
+import { WeightEntryPage } from '../features/weight/WeightEntryPage'
+import { WeightGoalPage } from '../features/weight/WeightGoalPage'
+import { WeightPage } from '../features/weight/WeightPage'
 import { GymProvider } from '../shared/hooks/GymProvider'
 import { AppShell } from './layout/AppShell'
 
@@ -28,6 +31,10 @@ export function AppRouter() {
             <Route path="/rest/:kind/:activityId" element={<RestActivityPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/history/:exerciseId" element={<ExerciseHistoryPage />} />
+            <Route path="/weight" element={<WeightPage />} />
+            <Route path="/weight/goal" element={<WeightGoalPage />} />
+            <Route path="/weight/log" element={<WeightEntryPage />} />
+            <Route path="/weight/log/:entryId" element={<WeightEntryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Routes>

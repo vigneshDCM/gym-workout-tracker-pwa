@@ -1,17 +1,30 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 const BACK_CLASS =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-800/90 text-lime-300'
 
 interface BackButtonProps {
+  /** Where to go when the app was opened on this page and there is nothing to go back to. */
   to?: string
   onClick?: () => void
 }
 
 export function BackButton({ to, onClick }: BackButtonProps) {
+  const navigate = useNavigate()
+  const isFirstEntry = useLocation().key === 'default'
+
   if (to) {
     return (
-      <Link to={to} aria-label="Back" className={BACK_CLASS}>
+      <Link
+        to={to}
+        aria-label="Back"
+        className={BACK_CLASS}
+        onClick={(event) => {
+          if (isFirstEntry) return
+          event.preventDefault()
+          navigate(-1)
+        }}
+      >
         <BackArrow />
       </Link>
     )

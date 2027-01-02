@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Exercise, RestActivity, WorkoutSet } from '../../data/types'
+import type { BodyData, Exercise, RestActivity, WorkoutSet } from '../../data/types'
 import { exportSetsToCsv } from './exportCsv'
 import { parseGymCsv } from './importCsv'
 import { sanitizeCsvCell } from './sanitizeCsv'
@@ -38,7 +38,7 @@ describe('CSV round-trip', () => {
   it('exports and reimports sets, including commas and quotes in names', () => {
     const csv = exportSetsToCsv(exercises, sets)
     expect(csv.split('\n')[0]).toBe(
-      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at,muscles,type,minutes,distance_km,stretches',
+      'set_id,date,exercise,muscle_group,set_number,reps,weight_kg,created_at,muscles,type,minutes,distance_km,stretches,body_fat_pct,start_weight_kg,sex,birth_year,height_cm,pace',
     )
 
     const parsed = parseGymCsv(csv, [])
@@ -98,6 +98,41 @@ describe('CSV round-trip', () => {
     if (!parsed.ok) return
     expect(parsed.preview.exercises[0]?.muscles).toBeUndefined()
     expect(parsed.preview.activities).toBeNull()
+  })
+
+  it('keeps body weights and the goal, and rejects bad rows', () => {
+    const body: BodyData = {
+      weights: [
+        { id: 'w-1', date: '2026-12-20', weightKg: 82.4, createdAt: '2026-12-20T06:00:00.000Z' },
+        {
+          id: 'w-2',
+          date: '2026-12-27',
+          weightKg: 81.9,
+          bodyFatPct: 24.5,
+          createdAt: '2026-12-27T06:00:00.000Z',
+        },
+      ],
+      goal: {
+        goalKg: 75,
+        startKg: 82.4,
+        startDate: '2026-12-20',
+        sex: 'male',
+        birthYear: 1992,
+        heightCm: 175,
+        pace: 'steady',
+      },
+    }
+    const csv = exportSetsToCsv(exercises, sets, [], body)
+    const parsed = parseGymCsv(csv, [])
+    expect(parsed.ok && parsed.preview.body).toEqual(body)
+    expect(parsed.ok && parsed.preview.rowCount).toBe(2)
+
+    expect(parseGymCsv(csv.replace('24.5', '95'), []).ok).toBe(false)
+    expect(parseGymCsv(csv.replace('steady', 'crash'), []).ok).toBe(false)
+    expect(parseGymCsv(csv.replace('2026-12-27,Body', '2026-12-20,Body'), []).ok).toBe(false)
+
+    const older = parseGymCsv(csv.replace(',body_fat_pct', ',other'), [])
+    expect(older.ok && older.preview.body).toBeNull()
   })
 
   it('keeps walks and stretching apart from sets, and rejects bad rows', () => {

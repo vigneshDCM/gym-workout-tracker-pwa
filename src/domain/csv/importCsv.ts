@@ -1,15 +1,26 @@
 import Papa from 'papaparse'
 import {
   isActivityMinutes,
+  isBodyFatPct,
+  isBodyWeight,
   isDistanceKm,
   isMuscle,
   isMuscleGroup,
   isRestKind,
   isStretch,
+  isWeightGoal,
 } from '../../data/validate'
-import type { Exercise, MuscleGroup, RestActivity, RestKind } from '../../data/types'
+import type {
+  BodyData,
+  Exercise,
+  MuscleGroup,
+  RestActivity,
+  RestKind,
+  WeightGoal,
+} from '../../data/types'
 import { isValidLocalDate } from '../dates'
 import {
+  CSV_BODY_COLUMNS,
   CSV_HEADER,
   CSV_MUSCLES_COLUMN,
   CSV_TYPE_COLUMN,
@@ -74,6 +85,19 @@ function parseActivityRow(
   }
 }
 
+function parseGoalRow(row: Record<string, string>, startDate: string): WeightGoal | null {
+  const goal = {
+    goalKg: Number(cell(row, 'weight_kg')),
+    startKg: Number(cell(row, 'start_weight_kg')),
+    startDate,
+    sex: cell(row, 'sex').toLowerCase(),
+    birthYear: Number(cell(row, 'birth_year')),
+    heightCm: Number(cell(row, 'height_cm')),
+    pace: cell(row, 'pace').toLowerCase(),
+  }
+  return isWeightGoal(goal) ? goal : null
+}
+
 export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvParseResult {
   const parsed = Papa.parse<Record<string, string>>(text, {
     header: true,
@@ -109,6 +133,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
   )
   const createdExercises: Exercise[] = []
   const activities: RestActivity[] = []
+  const body: BodyData = { weights: [], goal: null }
 
   parsed.data.forEach((row, index) => {
     const rowNumber = index + 2
@@ -143,8 +168,40 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
       activities.push({ id: setId, date, createdAt, ...activity })
       return
     }
+    if (type === 'weight') {
+      const bodyFatRaw = cell(row, 'body_fat_pct')
+      const bodyFatPct = bodyFatRaw === '' ? undefined : Number(bodyFatRaw)
+      if (!isBodyWeight(weightKg)) {
+        errors.push({ row: rowNumber, message: 'weight_kg must be from 20 to 400' })
+        return
+      }
+      if (bodyFatPct !== undefined && !isBodyFatPct(bodyFatPct)) {
+        errors.push({ row: rowNumber, message: 'body_fat_pct must be from 3 to 70' })
+      }
+      if (body.weights.some((entry) => entry.date === date)) {
+        errors.push({ row: rowNumber, message: `more than one body weight on ${date}` })
+      }
+      body.weights.push({
+        id: setId,
+        date,
+        weightKg,
+        ...(bodyFatPct === undefined ? {} : { bodyFatPct }),
+        createdAt,
+      })
+      return
+    }
+    if (type === 'goal') {
+      const goal = parseGoalRow(row, date)
+      if (!goal) errors.push({ row: rowNumber, message: 'weight goal is invalid' })
+      else if (body.goal) errors.push({ row: rowNumber, message: 'more than one weight goal' })
+      else body.goal = goal
+      return
+    }
     if (type !== 'set') {
-      errors.push({ row: rowNumber, message: 'type must be set, walk or stretch' })
+      errors.push({
+        row: rowNumber,
+        message: 'type must be set, walk, stretch, weight or goal',
+      })
       return
     }
 
@@ -215,6 +272,7 @@ export function parseGymCsv(text: string, existingExercises: Exercise[]): CsvPar
       sets: parsedSets,
       exercises: createdExercises,
       activities: fields.includes(CSV_TYPE_COLUMN) ? activities : null,
+      body: CSV_BODY_COLUMNS.every((column) => fields.includes(column)) ? body : null,
       rowCount: parsedSets.length,
     },
   }
@@ -224,10 +282,17 @@ export function previewToImportPayload(preview: {
   sets: ParsedCsvSet[]
   exercises: Exercise[]
   activities: RestActivity[] | null
-}): { exercises: Exercise[]; sets: ParsedCsvSet['set'][]; activities: RestActivity[] | null } {
+  body: BodyData | null
+}): {
+  exercises: Exercise[]
+  sets: ParsedCsvSet['set'][]
+  activities: RestActivity[] | null
+  body: BodyData | null
+} {
   return {
     exercises: preview.exercises,
     sets: preview.sets.map((item) => item.set),
     activities: preview.activities,
+    body: preview.body,
   }
 }

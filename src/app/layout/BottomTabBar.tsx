@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 const TABS = [
   { to: '/', label: 'Today', icon: TodayIcon },
   { to: '/history', label: 'History', icon: HistoryIcon },
+  { to: '/weight', label: 'Weight', icon: WeightIcon },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ] as const
 
@@ -77,6 +78,24 @@ function HistoryIcon() {
     >
       <circle cx="12" cy="12" r="8" />
       <path d="M12 8v4.5l3 1.8" />
+    </svg>
+  )
+}
+
+function WeightIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-6 w-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M7.5 13a4.5 4.5 0 0 1 9 0ZM12 13l1.5-2.5" />
     </svg>
   )
 }

@@ -38,12 +38,30 @@ export function formatDisplayDate(value: string): string {
   })
 }
 
+/** For tight spaces. The year is shown only when it is not this year. */
+export function formatShortDate(value: string, today: string = localDateString()): string {
+  const parsed = parseLocalDate(value)
+  if (!parsed) return value
+  return parsed.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(value.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+  })
+}
+
 export function calendarDaysBetween(fromDate: string, toDate: string): number | null {
   const from = parseLocalDate(fromDate)
   const to = parseLocalDate(toDate)
   if (!from || !to) return null
   const ms = to.getTime() - from.getTime()
   return Math.round(ms / 86_400_000)
+}
+
+export function addDays(date: string, days: number): string {
+  const parsed = parseLocalDate(date)
+  if (!parsed) return date
+  parsed.setDate(parsed.getDate() + days)
+  return localDateString(parsed)
 }
 
 export function localDateFromIso(iso: string): string | null {

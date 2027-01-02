@@ -11,6 +11,7 @@ import {
 } from '../../domain/lastSession'
 import type { WorkoutSet } from '../../data/types'
 import { useGym } from '../../shared/hooks/gymContext'
+import { usePageState } from '../../shared/hooks/pageMemory'
 import { clampReps, clampWeight, formatWeight, formatWeightInput } from '../../shared/lib/format'
 import { BackButton } from '../../shared/components/BackButton'
 import { ExerciseThumb } from '../exercises/ExerciseThumb'
@@ -41,12 +42,12 @@ export function LogSetsPage() {
   const best = bestSetForExercise(gym.sets, exerciseId, today)
   const rowCount = visibleSetRowCount(todaySets, lastSets)
 
-  const [drafts, setDrafts] = useState<Record<number, DraftSet>>({})
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [newBestIds, setNewBestIds] = useState<string[]>([])
+  const [drafts, setDrafts] = usePageState<Record<number, DraftSet>>('drafts', {})
+  const [editingId, setEditingId] = usePageState<string | null>('editing-id', null)
+  const [newBestIds, setNewBestIds] = usePageState<string[]>('new-best-ids', [])
   const [undoSet, setUndoSet] = useState<WorkoutSet | null>(null)
   const [draftExerciseId, setDraftExerciseId] = useState(exerciseId)
-  const [activeSetNumber, setActiveSetNumber] = useState(1)
+  const [activeSetNumber, setActiveSetNumber] = usePageState('active-set', 1)
 
   if (draftExerciseId !== exerciseId) {
     setDraftExerciseId(exerciseId)
